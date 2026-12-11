@@ -16,7 +16,7 @@
 | `npm run dev:be:hot` | 仅启动后端，热更新 |
 | `npm run build:embed` | 构建前端并复制产物到后端 embed 目录（`frontend build` + `copy:dist`） |
 | `npm run copy:dist` | 仅复制 `frontend/dist` -> `backend/pkg/static/dist`（跨平台） |
-| `npm run docker:build` / `docker:run` / `docker:stop` / `docker:logs` | Docker 镜像构建与容器管理（详见第 5 节） |
+| `npm run docker:build` / `docker:run` / `docker:run:strict` / `docker:stop` / `docker:logs` | Docker 镜像构建与容器管理（详见第 5 节） |
 
 ### 1.1 端口与环境变量（`dev-all.mjs`）
 
@@ -149,7 +149,8 @@ go run . -port 8080 -auto-port=false
 | 命令 | 作用 |
 |---|---|
 | `npm run docker:build` | 构建镜像 `logsonic:latest`（多阶段：前端 Vite 构建 → 后端 embed 构建 → alpine 运行层） |
-| `npm run docker:run` | 启动容器 `logsonic`：`-p 8080:8080`，数据卷 `logsonic-data:/data` |
+| `npm run docker:run` | 启动容器 `logsonic`：`-p 8080:8080`，数据卷 `logsonic-data:/data`，并开启 Agent 非本机访问（见 5.4） |
+| `npm run docker:run:strict` | 同上，但**不开启** Agent 非本机访问（Agent 设置页在容器内会返回 403） |
 | `npm run docker:stop` | 停止并删除容器 `logsonic` |
 | `npm run docker:logs` | 跟随查看容器日志 |
 
@@ -161,6 +162,8 @@ npm run docker:run
 npm run docker:logs
 npm run docker:stop
 ```
+
+> 容器内跑的日志目录在卷 `logsonic-data` 里；要导入宿主机上的日志文件，用 `-v` 把宿主机目录挂进容器，再在导入页填容器内路径（例如 `-v C:/logs:/logs`，导入页写 `/logs/app.log`）。
 
 ### 5.2 镜像说明（`Dockerfile`）
 
@@ -176,14 +179,57 @@ npm run docker:stop
 
 ```powershell
 # 自定义端口映射（宿主机 18080 -> 容器 8080）
-docker run -d --name logsonic -p 18080:8080 -v logsonic-data:/data logsonic:latest
+docker run -d --name logsonic -p 18080:8080 -e LOGSONIC_AGENT_ALLOW_NON_LOOPBACK=1 -v logsonic-data:/data logsonic:latest
 
 # 挂载宿主机目录代替命名卷
-docker run -d --name logsonic -p 8080:8080 -v C:/logsonic-data:/data logsonic:latest
+docker run -d --name logsonic -p 8080:8080 -e LOGSONIC_AGENT_ALLOW_NON_LOOPBACK=1 -v C:/logsonic-data:/data logsonic:latest
 
 # 自定义镜像 tag
 docker build -t logsonic:0.0.1 .
 ```
+
+> 只要 Agent 页面需要能编辑（Docker / 局域网访问），就带上 `-e LOGSONIC_AGENT_ALLOW_NON_LOOPBACK=1`。
+
+### 5.4 Agent 页面在容器里报 403（不可编辑）的原因与解法
+
+`/api/v1/agent/*` 默认只允许**本机回环**访问（Agent 工具能读本地文件路径、用 AWS profile，所以默认收紧）。容器内 `HOST=0.0.0.0` 且端口映射后，后端看到的对端地址是 Docker 网关（如 `172.17.0.1`），**不是 `127.0.0.1`**，因此：
+
+- 设置 → Agent 页显示 `Server returned 403.`
+- 端点、模型、API Key 三个输入框全部 `disabled`（因为配置加载失败，`settings` 始终为 `null`）
+
+解法是显式开启非本机访问（默认关闭，不影响裸机/直跑的安全行为）：
+
+```powershell
+docker run -d --name logsonic -p 8080:8080 -e LOGSONIC_AGENT_ALLOW_NON_LOOPBACK=1 -v logsonic-data:/data logsonic:latest
+```
+
+或用环境变量/命令行参数在裸机运行：
+```powershell
+$env:LOGSONIC_AGENT_ALLOW_NON_LOOPBACK=1; npm run dev:be
+# 或
+cd backend; go run . -agent-allow-non-loopback
+```
+
+开启后**仍然保留**两道防护：跨站请求（`Sec-Fetch-Site: cross-site`）和异源 Origin 都会被拒绝，只允许同源页面调用。安全边界从"本机"变成"能访问这个页面的同源请求"——所以**只在可信网络中开启**（本机、家庭/公司内网），不要直接暴露到公网。注意：开关打开后 DNS rebinding 这一层保护会变弱（攻击者域名解析到内网 IP 后，其页面与请求同源），这也是不建议暴露公网的原因。
+
+相关实现：[agent_security.go](backend/pkg/server/agent_security.go) 的 `agentGuard(allowNonLoopback)`（`-agent-allow-non-loopback` / `LOGSONIC_AGENT_ALLOW_NON_LOOPBACK`）。
+
+### 5.5 拉取 CI 构建好的镜像（ghcr.io）
+
+`.github/workflows/docker.yml` 在 push 到 `main` 或打 `v*` tag 时自动构建并推送多架构镜像（amd64 + arm64）到 GitHub Container Registry，使用内置 `GITHUB_TOKEN`，**无需配置任何 secret**：
+
+| 事件 | 产出 tag |
+|---|---|
+| push `main` | `ghcr.io/<owner>/logsonic:edge`、`sha-<短哈希>` |
+| push tag `v1.2.3` | `1.2.3`、`1.2`、`latest` |
+| PR | 只构建不推送（验证 Dockerfile 可构建） |
+
+```powershell
+docker pull ghcr.io/<owner>/logsonic:latest
+docker run -d --name logsonic -p 8080:8080 -e LOGSONIC_AGENT_ALLOW_NON_LOOPBACK=1 -v logsonic-data:/data ghcr.io/<owner>/logsonic:latest
+```
+
+> 镜像默认是**私有**的（首次发布后）；如需匿名拉取，到仓库 Packages → 该包 → Package settings → Change visibility 改为 public。
 
 ## 6. 推荐调试组合（Windows）
 
@@ -203,3 +249,6 @@ docker build -t logsonic:0.0.1 .
 - **`docker:run` 报端口占用**：本地已有服务占用 8080（比如 `npm run dev`）；先停掉，或按 5.3 改用 `-p 18080:8080` 映射到其他宿主机端口。
 - **`docker:run` 报容器名冲突**：旧容器还在（含退出状态），先执行 `npm run docker:stop` 再重新 run。
 - **Docker 构建慢/上下文巨大**：确认 `.dockerignore` 存在；新增无需入镜像的大目录（如数据集、截图）时同步补进 `.dockerignore`。
+- **设置 → Agent 页报 `Server returned 403.` 且输入框全灰**：Agent 接口默认仅限本机回环；Docker 或局域网访问需加 `-e LOGSONIC_AGENT_ALLOW_NON_LOOPBACK=1`（或 `-agent-allow-non-loopback`）。详见 5.4。
+- **ghcr.io 拉取报 `denied`**：包默认私有；到仓库 Packages 设置把可见性改为 public，或先 `docker login ghcr.io`。
+- **Docker 工作流未触发**：`docker.yml` 只在 push 到 `main`、打 `v*` tag、PR 到 `main` 时运行；其他分支需手动 `workflow_dispatch`。

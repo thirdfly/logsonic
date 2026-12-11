@@ -75,6 +75,7 @@ func main() {
 	autoPortFlag := flag.Bool("auto-port", true, "If the port is busy, bind the next free port instead of failing")
 	retentionFlag := flag.Int("retention-days", 0, "Delete indexed logs older than N days (0 = keep everything)")
 	allowedHostsFlag := flag.String("allowed-hosts", "", "Comma-separated Host header values to accept in addition to localhost/127.0.0.1/::1 (only used when -host is not loopback; also LOGSONIC_ALLOWED_HOSTS)")
+	agentAllowNonLoopbackFlag := flag.Bool("agent-allow-non-loopback", false, "Let /api/v1/agent/* accept non-loopback callers, e.g. behind a Docker port mapping (also LOGSONIC_AGENT_ALLOW_NON_LOOPBACK). Agent tools can read local paths, so only enable this on a trusted network")
 	helpFlag := flag.Bool("help", false, "Show usage information")
 
 	// Parse command line arguments
@@ -166,21 +167,24 @@ func main() {
 		}
 	}
 
+	agentAllowNonLoopback := *agentAllowNonLoopbackFlag || envTrue("LOGSONIC_AGENT_ALLOW_NON_LOOPBACK")
+
 	log.Println("Starting server from", host+port, "with storage path", storagePath)
 	watchParentProcess()
 	cfg := server.Config{
-		Host:          host,
-		Port:          port,
-		StoragePath:   storagePath,
-		StorageEngine: storageEngine,
-		Timeout:       60 * time.Second,
-		OpenBrowser:   openBrowser,
-		AutoPort:      autoPort,
-		RetentionDays: retentionDays,
-		AllowedHosts:  allowedHosts,
-		Version:       version,
-		Commit:        commit,
-		BuildDate:     date,
+		Host:                  host,
+		Port:                  port,
+		StoragePath:           storagePath,
+		StorageEngine:         storageEngine,
+		Timeout:               60 * time.Second,
+		OpenBrowser:           openBrowser,
+		AutoPort:              autoPort,
+		RetentionDays:         retentionDays,
+		AllowedHosts:          allowedHosts,
+		AgentAllowNonLoopback: agentAllowNonLoopback,
+		Version:               version,
+		Commit:                commit,
+		BuildDate:             date,
 	}
 
 	// Try to create the server
@@ -284,6 +288,7 @@ func printUsage() {
 	fmt.Println("  -auto-port        If the port is busy, bind the next free port instead of failing (default true; use -auto-port=false to disable)")
 	fmt.Println("  -retention-days N Delete indexed logs older than N days (0 = keep everything)")
 	fmt.Println("  -allowed-hosts    Comma-separated extra Host header values to accept (only used with a non-loopback -host)")
+	fmt.Println("  -agent-allow-non-loopback  Let /api/v1/agent/* accept non-loopback callers, e.g. behind a Docker port mapping")
 	fmt.Println("  -version          Print the build version and exit")
 	fmt.Println("  -help             Show this help message")
 	fmt.Println("\nEnvironment Variables:")
@@ -296,6 +301,7 @@ func printUsage() {
 	fmt.Println("  LOGSONIC_AUTO_PORT    Auto-select a free port if busy (1/true/yes/on)")
 	fmt.Println("  RETENTION_DAYS        Delete indexed logs older than N days")
 	fmt.Println("  LOGSONIC_ALLOWED_HOSTS  Comma-separated extra Host header values to accept (non-loopback -host only)")
+	fmt.Println("  LOGSONIC_AGENT_ALLOW_NON_LOOPBACK  Let agent routes accept non-loopback callers (Docker/LAN; 1/true/yes/on)")
 	fmt.Println("\nStorage directory (default):")
 	fmt.Println("  macOS    ~/Library/Application Support/Logsonic")
 	fmt.Println("  Linux    $XDG_DATA_HOME/logsonic (or ~/.local/share/logsonic)")

@@ -1,0 +1,86 @@
+# Builds the image from ./Dockerfile and publishes it to the GitHub Container
+# Registry. Uses the built-in GITHUB_TOKEN, so no repository secrets are needed:
+#   ghcr.io/<owner>/logsonic:latest   (default branch)
+#   ghcr.io/<owner>/logsonic:edge     (every push to main)
+#   ghcr.io/<owner>/logsonic:X.Y.Z    (v* tag, plus :latest)
+#
+# Pull with:  docker pull ghcr.io/<owner>/logsonic:latest
+# The package is private on first publish; make it public under
+# Package settings > Change visibility if anonymous pulls are wanted.
+name: Docker image
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+    # PRs only build, never push, so fork PRs cannot touch the registry.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    name: Build and push (ghcr.io)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      # Skip the login on PRs: without credentials the push step below is a no-op.
+      - name: Log in to ghcr.io
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Derive image tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          # metadata-action lowercases the repository name; Docker rejects uppercase.
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=edge,enable={{is_default_branch}}
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,format=short,prefix=sha-
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: true
+          sbom: true
+
+      - name: Summary
+        run: |
+          {
+            echo "### Docker image"
+            echo ""
+            if [ "${{ github.event_name }}" = "pull_request" ]; then
+              echo "Built (not pushed) for a pull request."
+            else
+              echo '```'
+              echo "${{ steps.meta.outputs.tags }}"
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

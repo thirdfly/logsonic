@@ -85,6 +85,15 @@ type Config struct {
 	// unchanged unless the operator opts in. See hostcheck.go.
 	AllowedHosts []string
 
+	// AgentAllowNonLoopback relaxes the /api/v1/agent/* guard from
+	// loopback-only to any caller (cross-site and foreign-origin checks still
+	// apply). It exists for Docker port mappings and LAN deployments, where
+	// the peer address is the Docker gateway rather than 127.0.0.1 — without
+	// it the Agent settings page returns 403 and stays uneditable. Off by
+	// default. Set via -agent-allow-non-loopback or
+	// LOGSONIC_AGENT_ALLOW_NON_LOOPBACK. See agent_security.go.
+	AgentAllowNonLoopback bool
+
 	// Version, Commit, BuildDate identify the binary (goreleaser ldflags;
 	// "dev" / "" for local builds). Exposed on /api/v1/info so the UI can
 	// show the server's version rather than its own bundle's, which makes an
@@ -331,19 +340,22 @@ func NewServer(cfg Config) (*Server, error) {
 	r.Delete("/api/v1/sources/{name}", h.HandleDeleteSource)
 	// Agent calls can include a bounded import and several model turns, so they
 	// use their own ten-minute deadline instead of the normal API timeout.
-	r.With(agentLoopbackOnly, requireJSONBody, middleware.ThrottleBacklog(2, 4, 5*time.Second)).Post("/api/v1/agent/chat", h.HandleAgentChat)
-	r.With(agentLoopbackOnly, requireJSONBody).Post("/api/v1/agent/approve", h.HandleAgentApprove)
-	r.With(agentLoopbackOnly).Get("/api/v1/agent/status", h.HandleAgentStatus)
-	r.With(agentLoopbackOnly).Get("/api/v1/agent/mcp", h.HandleAgentMCP)
+	// agentGuard stays loopback-only unless the operator opted into
+	// non-loopback access (Docker / LAN), see Config.AgentAllowNonLoopback.
+	agentGuardMW := agentGuard(cfg.AgentAllowNonLoopback)
+	r.With(agentGuardMW, requireJSONBody, middleware.ThrottleBacklog(2, 4, 5*time.Second)).Post("/api/v1/agent/chat", h.HandleAgentChat)
+	r.With(agentGuardMW, requireJSONBody).Post("/api/v1/agent/approve", h.HandleAgentApprove)
+	r.With(agentGuardMW).Get("/api/v1/agent/status", h.HandleAgentStatus)
+	r.With(agentGuardMW).Get("/api/v1/agent/mcp", h.HandleAgentMCP)
 	// Model endpoint, model and key saved from Settings > Agent. MCP servers
 	// have no write route: they are added by editing mcp.json on disk.
-	r.With(agentLoopbackOnly).Get("/api/v1/agent/settings", h.HandleAgentSettings)
-	r.With(agentLoopbackOnly, requireJSONBody).Put("/api/v1/agent/settings", h.HandleUpdateAgentSettings)
-	r.With(agentLoopbackOnly, requireJSONBody, middleware.ThrottleBacklog(2, 4, 5*time.Second)).Post("/api/v1/agent/models", h.HandleAgentModels)
-	r.With(agentLoopbackOnly, requireJSONBody, middleware.ThrottleBacklog(2, 4, 5*time.Second)).Post("/api/v1/agent/test", h.HandleAgentTest)
+	r.With(agentGuardMW).Get("/api/v1/agent/settings", h.HandleAgentSettings)
+	r.With(agentGuardMW, requireJSONBody).Put("/api/v1/agent/settings", h.HandleUpdateAgentSettings)
+	r.With(agentGuardMW, requireJSONBody, middleware.ThrottleBacklog(2, 4, 5*time.Second)).Post("/api/v1/agent/models", h.HandleAgentModels)
+	r.With(agentGuardMW, requireJSONBody, middleware.ThrottleBacklog(2, 4, 5*time.Second)).Post("/api/v1/agent/test", h.HandleAgentTest)
 	// Looks for Ollama and LM Studio on their fixed localhost ports only; the
 	// page cannot name another address, and no key is sent.
-	r.With(agentLoopbackOnly, middleware.ThrottleBacklog(2, 4, 5*time.Second)).Get("/api/v1/agent/detect", h.HandleAgentDetect)
+	r.With(agentGuardMW, middleware.ThrottleBacklog(2, 4, 5*time.Second)).Get("/api/v1/agent/detect", h.HandleAgentDetect)
 
 	// Set up API routes
 	r.Group(func(r chi.Router) {
