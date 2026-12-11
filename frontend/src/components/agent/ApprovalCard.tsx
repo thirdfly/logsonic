@@ -4,34 +4,46 @@ import { useEffect, useRef } from 'react';
 import { clipText } from '@/lib/agent-results';
 import { decideApproval, useAgentRun, type AgentApproval } from '@/lib/agent-run';
 import { externalTool, toolLabel } from '@/lib/agent-turns';
+import { translate, useT } from '@/lib/i18n';
+import { useLocaleStore } from '@/lib/i18n/useLocaleStore';
 
 const text = (input: Record<string, unknown>, key: string) =>
   typeof input[key] === 'string' && (input[key] as string).trim()
     ? (input[key] as string).trim()
     : '';
 
+const t = (key: string, vars?: Record<string, string | number>) =>
+  translate(useLocaleStore.getState().locale, key, vars);
+
 /** What the call will do, in words, before the raw arguments. */
 export function approvalSummary(tool: string, input: Record<string, unknown>): string {
   const external = externalTool(tool);
   if (tool === 'ingest_local') {
-    return `Read log files from ${text(input, 'path') || 'a local path'} on this computer and import them.`;
+    return t('agent.ingestLocal', {
+      path: text(input, 'path') || t('agent.ingestLocalPath'),
+    });
   }
   if (tool === 'ingest_remote')
-    return `Download ${text(input, 'url') || 'a remote file'} and import it.`;
+    return t('agent.ingestRemote', {
+      url: text(input, 'url') || t('agent.ingestRemotePath'),
+    });
   if (tool === 'ingest_cloudwatch') {
-    const group = text(input, 'log_group') || 'a CloudWatch log group';
+    const group = text(input, 'log_group') || t('agent.cwGroupFallback');
     const region = text(input, 'region');
     const profile = text(input, 'profile');
-    return `Read CloudWatch log group ${group}${region ? ` in ${region}` : ''}${
-      profile ? ` with the ${profile} profile` : ''
-    } and import it.`;
+    return `${t('agent.cwGroup')} ${group}${region ? t('agent.cwInRegion', { region }) : ''}${
+      profile ? t('agent.cwWithProfile', { profile }) : ''
+    }${t('agent.cwGroupEnd')}`;
   }
   if (external) {
     const target =
       text(input, 'path') || text(input, 'url') || text(input, 'file') || text(input, 'command');
-    return `Run ${external.name} on the external server ${external.server}${target ? ` for ${target}` : ''}.`;
+    return `${t('agent.externalRun', {
+      name: external.name,
+      server: external.server,
+    })}${target ? t('agent.externalRunTarget', { target }) : ''}${t('agent.externalRunEnd')}`;
   }
-  return `Run ${toolLabel(tool).toLowerCase()}.`;
+  return t('agent.runAction', { tool: toolLabel(tool).toLowerCase() });
 }
 
 /** Short scalar arguments, shown as key and value before the raw JSON. */
@@ -48,6 +60,7 @@ const details = (input: Record<string, unknown>): Array<[string, string]> =>
  * click.
  */
 export function ApprovalCard({ approval }: { approval: AgentApproval }) {
+  const t = useT();
   const error = useAgentRun((state) => state.approvalError);
   const submitting = useAgentRun((state) => state.approvalSubmitting);
   const card = useRef<HTMLElement>(null);
@@ -65,15 +78,15 @@ export function ApprovalCard({ approval }: { approval: AgentApproval }) {
       ref={card}
       className="ls-agent-approval"
       role="region"
-      aria-label="Tool approval required"
+      aria-label={t('agent.toolApprovalRequired')}
       tabIndex={-1}
     >
       <p className="sr-only" role="alert">
-        Approval needed: {summary}
+        {t('agent.approvalNeeded', { summary })}
       </p>
       <header>
         <ShieldAlert size={14} aria-hidden="true" />
-        <strong>{approval.reason || 'This action needs your approval'}</strong>
+        <strong>{approval.reason || t('agent.needsApproval')}</strong>
       </header>
       <p className="ls-approval-summary">{summary}</p>
       {details(approval.input).length > 0 && (
@@ -88,7 +101,7 @@ export function ApprovalCard({ approval }: { approval: AgentApproval }) {
       )}
       <details className="ls-approval-raw">
         <summary>
-          Raw call <code>{approval.tool}</code>
+          {t('agent.rawCall')} <code>{approval.tool}</code>
         </summary>
         <pre>{JSON.stringify(approval.input, null, 2)}</pre>
       </details>
@@ -99,7 +112,7 @@ export function ApprovalCard({ approval }: { approval: AgentApproval }) {
       )}
       <div className="ls-agent-approval-actions">
         <button type="button" disabled={submitting} onClick={() => void decideApproval(false)}>
-          Deny
+          {t('agent.deny')}
         </button>
         <button
           type="button"
@@ -107,7 +120,7 @@ export function ApprovalCard({ approval }: { approval: AgentApproval }) {
           disabled={submitting}
           onClick={() => void decideApproval(true, true)}
         >
-          Approve all for this investigation
+          {t('agent.approveAll')}
         </button>
         <button
           type="button"
@@ -115,7 +128,7 @@ export function ApprovalCard({ approval }: { approval: AgentApproval }) {
           disabled={submitting}
           onClick={() => void decideApproval(true)}
         >
-          Approve once
+          {t('agent.approveOnce')}
         </button>
       </div>
     </section>

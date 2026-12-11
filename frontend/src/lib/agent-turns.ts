@@ -349,7 +349,7 @@ export function reduceTurn(turn: AgentTurn, event: AgentStreamEvent): AgentTurn 
           ...(event.partial ? { partial: true } : {}),
           items: settled,
           answer: event.answer,
-          error: event.answer ? undefined : 'The agent returned no answer.',
+          error: event.answer ? undefined : t('agent.noAnswer'),
           pending: false,
           finishedAt: now,
         };

@@ -87,7 +87,7 @@ export function StepRow({ step }: { step: AgentStep }) {
         </summary>
         <div className="ls-step-detail">
           {chips.length > 0 && (
-            <ul className="ls-step-input" aria-label="Asked for">
+            <ul className="ls-step-input" aria-label={t('agent.askedFor')}>
               {chips.map(([key, value]) => (
                 <li key={key}>
                   <span>{key.replace(/_/g, ' ')}</span>
@@ -102,19 +102,23 @@ export function StepRow({ step }: { step: AgentStep }) {
           {step.status !== 'running' && (
             <div className="ls-step-tools">
               <button type="button" aria-expanded={raw} onClick={() => setRaw((value) => !value)}>
-                Raw
+                {t('agent.raw')}
               </button>
-              <button type="button" onClick={copy} aria-label="Copy raw input and output">
+              <button
+                type="button"
+                onClick={copy}
+                aria-label={t('agent.copyRawAria')}
+              >
                 {copied ? <Check size={11} /> : <Copy size={11} />}
-                {copied ? 'Copied' : 'Copy'}
+                {copied ? t('agent.copied') : t('agent.copy')}
               </button>
             </div>
           )}
           {raw && (
             <div className="ls-step-raw">
-              <span>Input</span>
+              <span>{t('agent.inputLabel')}</span>
               <pre>{JSON.stringify(step.input ?? {}, null, 2)}</pre>
-              <span>Output</span>
+              <span>{t('agent.outputLabel')}</span>
               <pre>{pretty(step.output)}</pre>
             </div>
           )}
@@ -126,15 +130,15 @@ export function StepRow({ step }: { step: AgentStep }) {
           className="ls-step-show"
           onClick={() => view && void show(view, step.id)}
           disabled={applying || !view}
-          aria-label={onScreen ? 'In table' : 'Show in table'}
+          aria-label={onScreen ? t('agent.inTable') : t('agent.showInTable')}
           title={
             onScreen
-              ? 'The log table shows this step. Click to apply it again.'
-              : "Show in table: apply this step's query, sources and time range"
+              ? t('agent.inTableTitle')
+              : t('agent.showInTableTitle')
           }
         >
           {onScreen ? (
-            'In table'
+            t('agent.inTable')
           ) : applying ? (
             <Loader2 size={12} className="ls-spin" aria-hidden="true" />
           ) : (

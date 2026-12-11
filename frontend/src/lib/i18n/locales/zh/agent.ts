@@ -74,6 +74,7 @@ export const agent = {
   cwWithProfile: '（配置文件 {profile}）',
   externalRun: '在外部服务器 {server} 上运行 {name}',
   externalRunTarget: '（目标：{target}）',
+  externalRunEnd: '。',
   runAction: '运行{tool}。',
 
   // EmptyState
@@ -144,6 +145,7 @@ export const agent = {
   histLabel: '{total} 个事件随时间分布',
   histPeak: '，峰值 {count}，时间 {at}',
   peakAt: '峰值 {count}，时间 {at}',
+  peakCount: '峰值 {count}',
   noValues: '没有找到任何值。',
   topValuesOf: '{field} 的最高频值',
   moreFieldsOne: '其余 {count} 个字段见原始数据',
@@ -190,6 +192,7 @@ export const agent = {
   editAgainTitle: '编辑并重新发送',
   agentActions: 'Agent 操作',
   stopped: '已停止。',
+  noAnswer: 'Agent 没有返回回答。',
   tokensCount: '{count} tokens',
   showEvidence: '在表中显示证据',
   copyAnswer: '复制回答',

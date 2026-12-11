@@ -8,6 +8,8 @@ import {
   type ResultRow,
   type StepResult,
 } from '@/lib/agent-results';
+import { translate, useT } from '@/lib/i18n';
+import { useLocaleStore } from '@/lib/i18n/useLocaleStore';
 
 /**
  * The trail's compact result renderers: what came back from a tool, drawn so
@@ -86,13 +88,14 @@ function Rows({ rows }: { rows: ResultRow[] }) {
 }
 
 function Bars({ values, label }: { values: Ranked[]; label: string }) {
+  const t = useT();
   const max = Math.max(1, ...values.map((v) => v.count));
   return (
     <ol className="ls-res-bars" aria-label={label}>
       {values.map((value) => (
         <li key={value.value}>
           <span className="ls-res-bar-label" title={value.value}>
-            {value.value || '(empty)'}
+            {value.value || t('agent.emptyValue')}
           </span>
           <span className="ls-res-bar-track" aria-hidden="true">
             <i style={{ width: `${Math.max(2, (value.count / max) * 100)}%` }} />
@@ -118,10 +121,13 @@ const spanText = (first?: string, last?: string) => {
 
 /** The expanded rendering of a step result. */
 export function StepResultView({ result }: { result: StepResult }) {
+  const t = useT();
+  const countPhrase = (base: string, count: number) =>
+    t(`agent.${base}${count === 1 ? 'One' : 'Many'}`, { count });
   switch (result.kind) {
     case 'histogram': {
       const peakIndex = result.peak ? result.counts.indexOf(result.peak.count) : -1;
-      if (!result.counts.length) return <Caption>No buckets returned.</Caption>;
+      if (!result.counts.length) return <Caption>{t('agent.noBuckets')}</Caption>;
       const first = result.starts.find(Boolean);
       const last = [...result.starts].reverse().find(Boolean);
       return (
@@ -129,14 +135,25 @@ export function StepResultView({ result }: { result: StepResult }) {
           <Sparkline
             counts={result.counts}
             peakIndex={peakIndex}
-            label={`${n(result.total)} events over time${result.peak ? `, peak ${result.peak.count} at ${clockOf(result.peak.at, false)}` : ''}`}
+            label={`${t('agent.histLabel', { total: n(result.total) })}${
+              result.peak
+                ? t('agent.histPeak', {
+                    count: result.peak.count,
+                    at: clockOf(result.peak.at, false),
+                  })
+                : ''
+            }`}
           />
           <div className="ls-res-axis" aria-hidden="true">
             <span>{first ? clockOf(first, false) : ''}</span>
             {result.peak && (
               <span className="ls-res-peak">
-                peak {n(result.peak.count)}
-                {result.peak.at ? ` at ${clockOf(result.peak.at, false)}` : ''}
+                {result.peak.at
+                  ? t('agent.peakAt', {
+                      count: n(result.peak.count),
+                      at: clockOf(result.peak.at, false),
+                    })
+                  : t('agent.peakCount', { count: n(result.peak.count) })}
               </span>
             )}
             <span>{last ? clockOf(last, false) : ''}</span>
@@ -145,19 +162,21 @@ export function StepResultView({ result }: { result: StepResult }) {
       );
     }
     case 'facets':
-      if (!result.fields.length) return <Caption>No values found.</Caption>;
+      if (!result.fields.length) return <Caption>{t('agent.noValues')}</Caption>;
       return (
         <div className="ls-res ls-res-facets">
           {result.fields.slice(0, 4).map((field) => (
             <div key={field.field}>
               <span className="ls-res-field">{field.field}</span>
-              <Bars values={field.values} label={`Top values of ${field.field}`} />
+              <Bars
+                values={field.values}
+                label={t('agent.topValuesOf', { field: field.field })}
+              />
             </div>
           ))}
           {result.fields.length > 4 && (
             <Caption>
-              {result.fields.length - 4} more field{result.fields.length - 4 === 1 ? '' : 's'} in
-              Raw
+              {countPhrase('moreFields', result.fields.length - 4)}
             </Caption>
           )}
         </div>
@@ -166,21 +185,23 @@ export function StepResultView({ result }: { result: StepResult }) {
       const shown = result.rows.length;
       return (
         <div className="ls-res">
-          {result.levels && <Bars values={result.levels} label="Events by level" />}
+          {result.levels && <Bars values={result.levels} label={t('agent.eventsByLevel')} />}
           {shown ? (
             <Rows rows={result.rows} />
           ) : (
             <Caption>
               {result.total
-                ? `${n(result.total)} matching event${result.total === 1 ? '' : 's'}, no rows returned.`
-                : 'No matching events.'}
+                ? t(`agent.matchingNoRows${result.total === 1 ? 'One' : 'Many'}`, {
+                    count: n(result.total),
+                  })
+                : t('agent.noMatchingEvents')}
             </Caption>
           )}
           {result.total !== undefined && shown > 0 && (
             <Caption>
               {shown < result.total
-                ? `${shown} of ${n(result.total)} events`
-                : `${n(result.total)} event${result.total === 1 ? '' : 's'}`}
+                ? t('agent.eventsShownOf', { shown, total: n(result.total) })
+                : countPhrase('eventsTotal', result.total)}
             </Caption>
           )}
         </div>
@@ -194,7 +215,7 @@ export function StepResultView({ result }: { result: StepResult }) {
         <div className="ls-res ls-res-compare">
           <div className="ls-res-cmp">
             <div>
-              <span>Before</span>
+              <span>{t('agent.before')}</span>
               <strong>{n(baseline.total)}</strong>
               <small>{rate(baseline)}</small>
             </div>
@@ -202,12 +223,12 @@ export function StepResultView({ result }: { result: StepResult }) {
               →
             </div>
             <div className="is-incident">
-              <span>During</span>
+              <span>{t('agent.during')}</span>
               <strong>{n(incident.total)}</strong>
               <small>{rate(incident)}</small>
             </div>
             {ratio !== undefined && ratio !== null && (
-              <div className="ls-res-ratio">{ratio}× the rate</div>
+              <div className="ls-res-ratio">{t('agent.ratioRate', { ratio })}</div>
             )}
           </div>
           {result.changes.length > 0 && (
@@ -228,7 +249,9 @@ export function StepResultView({ result }: { result: StepResult }) {
     case 'patterns':
       return (
         <div className="ls-res">
-          <span className="ls-res-field">{result.order === 'rare' ? 'Rarest' : 'Most common'}</span>
+          <span className="ls-res-field">
+            {result.order === 'rare' ? t('agent.rarest') : t('agent.mostCommon')}
+          </span>
           <ul className="ls-res-patterns">
             {result.patterns.map((pattern, index) => (
               <li key={index}>
@@ -239,8 +262,10 @@ export function StepResultView({ result }: { result: StepResult }) {
           </ul>
           {result.distinct !== undefined && (
             <Caption>
-              {result.distinct} distinct pattern{result.distinct === 1 ? '' : 's'}
-              {result.scanned !== undefined ? ` in ${n(result.scanned)} events` : ''}
+              {countPhrase('distinct', result.distinct)}
+              {result.scanned !== undefined
+                ? t('agent.inEvents', { count: n(result.scanned) })
+                : ''}
             </Caption>
           )}
         </div>
@@ -253,12 +278,16 @@ export function StepResultView({ result }: { result: StepResult }) {
               <span className="ls-res-name" title={source.name}>
                 {source.name}
               </span>
-              {source.rows !== undefined && <span>{n(source.rows)} rows</span>}
+              {source.rows !== undefined && (
+                <span>{t('agent.rowsShort', { count: n(source.rows) })}</span>
+              )}
               <small>{spanText(source.first, source.last)}</small>
             </li>
           ))}
           {result.sources.length > 8 && (
-            <li className="ls-res-more">{result.sources.length - 8} more</li>
+            <li className="ls-res-more">
+              {t('agent.moreCount', { count: result.sources.length - 8 })}
+            </li>
           )}
         </ul>
       );
@@ -271,15 +300,25 @@ export function StepResultView({ result }: { result: StepResult }) {
                 <span className="ls-res-name" title={file.name}>
                   {file.name}
                 </span>
-                <span>{n(file.rows)} rows</span>
-                {file.failed > 0 && <small className="is-warn">{n(file.failed)} failed</small>}
+                <span>{t('agent.rowsShort', { count: n(file.rows) })}</span>
+                {file.failed > 0 && (
+                  <small className="is-warn">
+                    {t('agent.failedCount', { count: n(file.failed) })}
+                  </small>
+                )}
               </li>
             ))}
           </ul>
           {(result.files.length > 6 || result.skipped > 0) && (
             <Caption>
-              {result.files.length > 6 ? `${result.files.length - 6} more files. ` : ''}
-              {result.skipped > 0 ? `${result.skipped} skipped.` : ''}
+              {[
+                result.files.length > 6
+                  ? t('agent.moreFiles', { count: result.files.length - 6 })
+                  : '',
+                result.skipped > 0 ? t('agent.skippedCount', { count: result.skipped }) : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
             </Caption>
           )}
         </div>
@@ -287,8 +326,11 @@ export function StepResultView({ result }: { result: StepResult }) {
     case 'saved':
       return (
         <Caption>
-          Saved “{result.name}”
-          {result.rows !== undefined ? ` with ${n(result.rows)} matching events` : ''}.
+          {t('agent.savedView', { name: result.name })}
+          {result.rows !== undefined
+            ? t('agent.savedWithRows', { count: n(result.rows) })
+            : ''}
+          {t('agent.savedEnd')}
         </Caption>
       );
     case 'ui':
@@ -330,10 +372,17 @@ export function InlineResult({ result }: { result: StepResult | null }) {
 /** The collapsed summary line for results that can say more than the generic summary. */
 export const headline = (result: StepResult | null): string | null => {
   if (!result) return null;
+  const t = (key: string, vars?: Record<string, string | number>) =>
+    translate(useLocaleStore.getState().locale, key, vars);
   if (result.kind === 'histogram') {
-    if (!result.peak) return `${n(result.total)} events`;
-    const at = result.peak.at ? ` at ${clockOf(result.peak.at, false)}` : '';
-    return `${n(result.total)} events, peak ${n(result.peak.count)}${at}`;
+    if (!result.peak) return t('agent.headlineEvents', { count: n(result.total) });
+    const at = result.peak.at
+      ? t('agent.headlineAt', { at: clockOf(result.peak.at, false) })
+      : '';
+    return `${t('agent.headlineEventsPeak', {
+      count: n(result.total),
+      peak: n(result.peak.count),
+    })}${at}`;
   }
   if (result.kind === 'facets' && result.fields[0]?.values.length) {
     const field = result.fields[0];
@@ -344,12 +393,18 @@ export const headline = (result: StepResult | null): string | null => {
     return `${field.field}: ${top}`;
   }
   if (result.kind === 'compare') {
-    return `${n(result.baseline.total)} before, ${n(result.incident.total)} during${
-      result.ratio !== undefined ? `, ${result.ratio}× the rate` : ''
+    return `${t('agent.headlineCompare', {
+      before: n(result.baseline.total),
+      during: n(result.incident.total),
+    })}${
+      result.ratio !== undefined ? t('agent.headlineRatio', { ratio: result.ratio }) : ''
     }`;
   }
   if (result.kind === 'ingest') {
-    return `${result.files.length} file${result.files.length === 1 ? '' : 's'}, ${n(result.rows)} events imported`;
+    return t(
+      `agent.headlineIngest${result.files.length === 1 ? 'One' : 'Many'}`,
+      { count: result.files.length, events: n(result.rows) }
+    );
   }
   return null;
 };

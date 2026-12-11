@@ -5,6 +5,7 @@ import remarkGfm from 'remark-gfm';
 import type { StepView } from '@/lib/agent-view';
 
 import { matchEvidence, type EvidenceIndex } from '@/lib/agent-evidence';
+import { useT } from '@/lib/i18n';
 
 /**
  * Markdown for agent prose. Raw HTML is skipped and images become their alt
@@ -26,6 +27,7 @@ const textOf = (children: ReactNode): string | null => {
 };
 
 function Code({ children, className }: { children?: ReactNode; className?: string }) {
+  const t = useT();
   const inPre = useContext(InPre);
   const evidence = useContext(EvidenceContext);
   const text = textOf(children);
@@ -34,8 +36,8 @@ function Code({ children, className }: { children?: ReactNode; className?: strin
   if (!target) return <code className={className}>{children}</code>;
   const title =
     target.kind === 'time'
-      ? `Show the table around ${text}`
-      : `Search the table for ${text} in this answer's time range`;
+      ? t('agent.evidenceTime', { text })
+      : t('agent.evidenceSearch', { text });
   return (
     <button
       type="button"

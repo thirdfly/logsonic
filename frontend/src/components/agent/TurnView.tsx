@@ -22,7 +22,10 @@ import { buildEvidenceIndex, evidenceStep, viewForStep } from '@/lib/agent-evide
 import { turnElapsedMs, turnTokens } from '@/lib/agent-export';
 import { compactNumber, formatMs } from '@/lib/agent-results';
 import { deriveSuggestions } from '@/lib/agent-suggest';
-import { plural, turnText } from '@/lib/agent-turns';
+import { turnText } from '@/lib/agent-turns';
+import { useT } from '@/lib/i18n';
+
+type T = ReturnType<typeof useT>;
 
 type Group =
   | { kind: 'text'; key: string; text: string }
@@ -59,9 +62,11 @@ function useCopy(): [boolean, (text: string) => void] {
   ];
 }
 
-function Thought({ text, ms }: { text: string; ms?: number }) {
+function Thought({ text, ms, t }: { text: string; ms?: number; t: T }) {
   const label =
-    ms === undefined ? 'Thinking…' : `Thought for ${Math.max(1, Math.round(ms / 1000))} s`;
+    ms === undefined
+      ? t('agent.thinking')
+      : t('agent.thoughtFor', { sec: Math.max(1, Math.round(ms / 1000)) });
   return (
     <details className="ls-thought">
       <summary>
@@ -73,9 +78,12 @@ function Thought({ text, ms }: { text: string; ms?: number }) {
   );
 }
 
-function ContextMeter({ used, total }: { used: number; total: number }) {
+function ContextMeter({ used, total, t }: { used: number; total: number; t: T }) {
   const share = Math.min(1, used / total);
-  const label = `Context ${compactNumber(used)} of ${compactNumber(total)} tokens`;
+  const label = t('agent.contextMeter', {
+    used: compactNumber(used),
+    total: compactNumber(total),
+  });
   return (
     <span
       className={`ls-meter${share > 0.85 ? ' is-high' : ''}`}
@@ -88,14 +96,13 @@ function ContextMeter({ used, total }: { used: number; total: number }) {
   );
 }
 
-function Grounding({ unverified }: { unverified: string[] }) {
+function Grounding({ unverified, t }: { unverified: string[]; t: T }) {
   const count = unverified.length;
   return (
     <details className="ls-grounding">
       <summary>
         <AlertTriangle size={12} aria-hidden="true" />
-        {count === 1 ? '1 figure was' : `${count} figures were`} not found in the tool results.
-        Check {count === 1 ? 'it' : 'them'} before relying on {count === 1 ? 'it' : 'them'}.
+        {t(`agent.grounding${count === 1 ? 'One' : 'Many'}`, { count })}
       </summary>
       <ul>
         {unverified.map((value) => (
@@ -147,6 +154,7 @@ export const TurnView = memo(function TurnView({
   locked: boolean;
   actions: TurnActions;
 }) {
+  const t = useT();
   const groups = useMemo(() => groupItems(turn.items), [turn.items]);
   const finished = !turn.pending;
   const evidenceIndex = useMemo(
@@ -177,6 +185,8 @@ export const TurnView = memo(function TurnView({
   const tokens = turnTokens(turn);
   const window_ = turn.stats?.context_window || turn.context?.context_window || 0;
   const used = turn.stats?.context_tokens || 0;
+  const countPhrase = (base: string, count: number) =>
+    t(`agent.${base}${count === 1 ? 'One' : 'Many'}`, { count });
 
   return (
     <div className="ls-turn">
@@ -185,8 +195,8 @@ export const TurnView = memo(function TurnView({
         <div className="ls-turn-user-actions">
           <button
             type="button"
-            aria-label="Copy question"
-            title={copiedQuestion ? 'Copied' : 'Copy question'}
+            aria-label={t('agent.copyQuestion')}
+            title={copiedQuestion ? t('agent.copied') : t('agent.copyQuestion')}
             onClick={() => copyQuestion(turn.user)}
           >
             {copiedQuestion ? <Check size={12} /> : <Copy size={12} />}
@@ -194,8 +204,8 @@ export const TurnView = memo(function TurnView({
           {isLast && finished && (
             <button
               type="button"
-              aria-label="Edit question"
-              title="Edit and send again"
+              aria-label={t('agent.editQuestion')}
+              title={t('agent.editAgainTitle')}
               disabled={locked}
               onClick={() => actions.onEdit(turn.user)}
             >
@@ -207,11 +217,11 @@ export const TurnView = memo(function TurnView({
       <div className="ls-turn-agent">
         {groups.map((group) => {
           if (group.kind === 'thinking')
-            return <Thought key={group.key} text={group.text} ms={group.ms} />;
+            return <Thought key={group.key} text={group.text} ms={group.ms} t={t} />;
           if (group.kind === 'text')
             return <AgentMarkdown key={group.key} text={group.text} evidence={evidence} />;
           return (
-            <ol key={group.key} className="ls-trail" aria-label="Agent actions">
+            <ol key={group.key} className="ls-trail" aria-label={t('agent.agentActions')}>
               {group.items.map((item, index) =>
                 item.kind === 'step' ? (
                   <StepRow key={item.step.id} step={item.step} />
@@ -231,26 +241,28 @@ export const TurnView = memo(function TurnView({
           <span className="ls-caret" aria-hidden="true" />
         )}
         {turn.pending && <RunStatus turn={turn} />}
-        {turn.partial && finished && <span className="ls-turn-partial">Partial answer</span>}
+        {turn.partial && finished && (
+          <span className="ls-turn-partial">{t('agent.partialAnswer')}</span>
+        )}
         {turn.grounding && turn.grounding.unverified.length > 0 && (
-          <Grounding unverified={turn.grounding.unverified} />
+          <Grounding unverified={turn.grounding.unverified} t={t} />
         )}
         {turn.error && (
           <div className="ls-turn-error" role="alert">
             <span>{turn.error}</span>
             {isLast && (
               <button type="button" onClick={actions.onRetry} disabled={locked}>
-                <RotateCcw size={12} /> Retry
+                <RotateCcw size={12} /> {t('agent.retry')}
               </button>
             )}
           </div>
         )}
         {turn.stopped && (
           <div className="ls-turn-stopped">
-            <span>Stopped.</span>
+            <span>{t('agent.stopped')}</span>
             {isLast && (
               <button type="button" onClick={actions.onRetry} disabled={locked}>
-                <RotateCcw size={12} /> Retry
+                <RotateCcw size={12} /> {t('agent.retry')}
               </button>
             )}
           </div>
@@ -260,12 +272,14 @@ export const TurnView = memo(function TurnView({
             <span className="ls-turn-stats">
               {[
                 elapsed !== null ? formatMs(elapsed) : '',
-                steps ? plural(steps, 'action') : '',
-                tokens ? `${compactNumber(tokens)} tokens` : '',
+                steps ? countPhrase('action', steps) : '',
+                tokens ? t('agent.tokensCount', { count: compactNumber(tokens) }) : '',
               ]
                 .filter(Boolean)
                 .join(', ')}
-              {window_ > 0 && used > 0 && <ContextMeter used={used} total={window_} />}
+              {window_ > 0 && used > 0 && (
+                <ContextMeter used={used} total={window_} t={t} />
+              )}
             </span>
             <span className="ls-turn-actions">
               {proofStep && turn.answer && (
@@ -276,7 +290,7 @@ export const TurnView = memo(function TurnView({
                     if (view) void show(view, proofStep.id);
                   }}
                 >
-                  Show evidence in table
+                  {t('agent.showEvidence')}
                 </MetaButton>
               )}
               {text && (
@@ -284,17 +298,17 @@ export const TurnView = memo(function TurnView({
                   icon={copiedAnswer ? <Check size={12} /> : <Copy size={12} />}
                   onClick={() => copyAnswer(text)}
                 >
-                  {copiedAnswer ? 'Copied' : 'Copy answer'}
+                  {copiedAnswer ? t('agent.copied') : t('agent.copyAnswer')}
                 </MetaButton>
               )}
               {isLast && turn.answer && (
                 <MetaButton
                   icon={<RefreshCw size={12} />}
                   onClick={actions.onRetry}
-                  label="Regenerate"
+                  label={t('agent.regenerate')}
                   disabled={locked}
                 >
-                  Regenerate
+                  {t('agent.regenerate')}
                 </MetaButton>
               )}
             </span>
@@ -303,7 +317,7 @@ export const TurnView = memo(function TurnView({
         {showError && <p className="ls-step-apply-error">{showError}</p>}
         {showNote && !showError && <p className="ls-step-apply-note">{showNote}</p>}
         {suggestions.length > 0 && (
-          <div className="ls-suggest" aria-label="Suggested follow-ups">
+          <div className="ls-suggest" aria-label={t('agent.suggestedFollowUps')}>
             {suggestions.map((suggestion) => (
               <button
                 key={suggestion}

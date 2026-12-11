@@ -2,15 +2,17 @@ import { Download, Pencil, Search, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 
 import { downloadSession } from '@/lib/agent-export';
-import { plural } from '@/lib/agent-turns';
+import { translate, useT } from '@/lib/i18n';
+import { useLocaleStore } from '@/lib/i18n/useLocaleStore';
 import { useAgentStore, type AgentSession } from '@/stores/useAgentStore';
 
 export function relativeTime(ms: number, now = Date.now()): string {
+  const locale = useLocaleStore.getState().locale;
   const minutes = Math.round((now - ms) / 60000);
-  if (minutes < 1) return 'just now';
-  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 1) return translate(locale, 'agent.justNow');
+  if (minutes < 60) return translate(locale, 'agent.minAgo', { count: minutes });
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} h ago`;
+  if (hours < 24) return translate(locale, 'agent.hoursAgo', { count: hours });
   return new Date(ms).toLocaleDateString();
 }
 
@@ -41,6 +43,7 @@ function Row({
   onPick: () => void;
   onDelete: () => void;
 }) {
+  const t = useT();
   const renameSession = useAgentStore((state) => state.renameSession);
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(session.title);
@@ -64,7 +67,7 @@ function Row({
       {editing ? (
         <input
           className="ls-history-rename"
-          aria-label="Investigation name"
+          aria-label={t('agent.investigationName')}
           value={title}
           autoFocus
           onChange={(event) => setTitle(event.target.value)}
@@ -77,20 +80,24 @@ function Row({
           className="ls-history-open"
           disabled={locked}
           aria-current={active ? 'true' : undefined}
-          title={locked ? 'Finish or stop the current run first' : undefined}
+          title={locked ? t('agent.lockedTitle') : undefined}
           onClick={onPick}
         >
           <strong>{session.title}</strong>
           <small>
-            {plural(session.turns.length, 'question')}, {relativeTime(session.updatedAt)}
+            {t(
+              session.turns.length === 1 ? 'agent.questionsOne' : 'agent.questionsMany',
+              { count: session.turns.length }
+            )}
+            , {relativeTime(session.updatedAt)}
           </small>
         </button>
       )}
       <span className="ls-history-actions">
         <button
           type="button"
-          aria-label={`Rename ${session.title}`}
-          title="Rename"
+          aria-label={t('agent.renameNamed', { name: session.title })}
+          title={t('agent.renameAction')}
           onClick={() => {
             setTitle(session.title);
             setEditing(true);
@@ -100,8 +107,8 @@ function Row({
         </button>
         <button
           type="button"
-          aria-label={`Export ${session.title} as Markdown`}
-          title="Export as Markdown"
+          aria-label={t('agent.exportMdNamed', { name: session.title })}
+          title={t('agent.exportMdAction')}
           onClick={() => downloadSession(session)}
         >
           <Download size={13} />
@@ -109,8 +116,8 @@ function Row({
         <button
           type="button"
           className="ls-history-delete"
-          aria-label={`Delete ${session.title}`}
-          title="Delete"
+          aria-label={t('agent.deleteNamed', { name: session.title })}
+          title={t('agent.deleteAction')}
           disabled={locked}
           onClick={onDelete}
         >
@@ -132,6 +139,7 @@ export function HistoryList({
   onPick: () => void;
   locked: boolean;
 }) {
+  const t = useT();
   const selectSession = useAgentStore((state) => state.selectSession);
   const deleteSession = useAgentStore((state) => state.deleteSession);
   const restoreSession = useAgentStore((state) => state.restoreSession);
@@ -150,18 +158,18 @@ export function HistoryList({
       {sessions.length > 3 && (
         <label className="ls-history-filter">
           <Search size={13} aria-hidden="true" />
-          <span className="sr-only">Filter investigations</span>
+          <span className="sr-only">{t('agent.filterInvestigations')}</span>
           <input
             type="search"
             value={filter}
-            placeholder="Filter investigations"
+            placeholder={t('agent.filterInvestigations')}
             onChange={(event) => setFilter(event.target.value)}
           />
         </label>
       )}
       {undo && (
         <div className="ls-history-undo" role="status">
-          <span>Deleted “{undo.session.title}”.</span>
+          <span>{t('agent.deletedNamed', { name: undo.session.title })}</span>
           <button
             type="button"
             onClick={() => {
@@ -169,16 +177,16 @@ export function HistoryList({
               setUndo(null);
             }}
           >
-            Undo
+            {t('agent.undo')}
           </button>
         </div>
       )}
       {sessions.length === 0 ? (
-        <p className="ls-history-empty">Past investigations appear here.</p>
+        <p className="ls-history-empty">{t('agent.historyEmpty')}</p>
       ) : shown.length === 0 ? (
-        <p className="ls-history-empty">No investigation matches “{filter}”.</p>
+        <p className="ls-history-empty">{t('agent.historyNoMatch', { filter })}</p>
       ) : (
-        <ul className="ls-history" aria-label="Past investigations">
+        <ul className="ls-history" aria-label={t('agent.pastInvestigations')}>
           {shown.map((session) => (
             <Row
               key={session.id}

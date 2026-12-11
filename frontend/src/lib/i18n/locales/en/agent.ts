@@ -75,6 +75,7 @@ export const agent = {
   cwWithProfile: ' with the {profile} profile',
   externalRun: 'Run {name} on the external server {server}',
   externalRunTarget: ' for {target}',
+  externalRunEnd: '.',
   runAction: 'Run {tool}.',
 
   // EmptyState
@@ -146,6 +147,7 @@ export const agent = {
   histLabel: '{total} events over time',
   histPeak: ', peak {count} at {at}',
   peakAt: 'peak {count} at {at}',
+  peakCount: 'peak {count}',
   noValues: 'No values found.',
   topValuesOf: 'Top values of {field}',
   moreFieldsOne: '{count} more field in Raw',
@@ -192,6 +194,7 @@ export const agent = {
   editAgainTitle: 'Edit and send again',
   agentActions: 'Agent actions',
   stopped: 'Stopped.',
+  noAnswer: 'The agent returned no answer.',
   tokensCount: '{count} tokens',
   showEvidence: 'Show evidence in table',
   copyAnswer: 'Copy answer',
