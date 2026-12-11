@@ -19,6 +19,8 @@ import { useQueryHistoryStore } from '@/stores/useQueryHistoryStore';
 import { useSavedQueryDraftStore } from '@/stores/useSavedQueryDraftStore';
 import { useSearchQueryParamsStore } from '@/stores/useSearchQueryParams';
 
+import { useT } from '@/lib/i18n';
+
 // Spec now-03's "1..60 chars" for a saved query's name -- matches the
 // backend's maxSavedQueryNameLen (pkg/workspaces/store.go).
 const MAX_NAME_LENGTH = 60;
@@ -39,6 +41,7 @@ export const SavedQueriesMenu = ({ currentQuery, onApply }: SavedQueriesMenuProp
   const removeSavedQuery = useSavedQueryDraftStore((state) => state.removeSavedQuery);
   const historyEntries = useQueryHistoryStore((state) => state.entries);
   const clearHistory = useQueryHistoryStore((state) => state.clear);
+  const t = useT();
 
   const [starOpen, setStarOpen] = useState(false);
   const [name, setName] = useState('');
@@ -49,8 +52,8 @@ export const SavedQueriesMenu = ({ currentQuery, onApply }: SavedQueriesMenuProp
   const deletePending = useRef(false);
 
   const defaultName = useMemo(
-    () => currentQuery.trim().slice(0, DEFAULT_NAME_TRUNCATE) || 'Untitled query',
-    [currentQuery]
+    () => currentQuery.trim().slice(0, DEFAULT_NAME_TRUNCATE) || t('home.untitledQuery'),
+    [currentQuery, t]
   );
 
   const handleStarOpenChange = (open: boolean) => {
@@ -80,8 +83,8 @@ export const SavedQueriesMenu = ({ currentQuery, onApply }: SavedQueriesMenuProp
           <button
             type="button"
             className="h-6 w-6 flex items-center justify-center rounded-full hover:bg-gray-200 focus:outline-none"
-            title="Save this query"
-            aria-label="Save this query"
+            title={t('home.saveThisQuery')}
+            aria-label={t('home.saveThisQuery')}
           >
             <Star size={14} style={{ color: 'var(--ls-text-3)' }} />
           </button>
@@ -91,13 +94,13 @@ export const SavedQueriesMenu = ({ currentQuery, onApply }: SavedQueriesMenuProp
           className="w-72 space-y-2 p-3"
           style={{ background: 'var(--ls-panel)', borderColor: 'var(--ls-border-strong)' }}
         >
-          <div className="ls-meta-label">Save query</div>
+          <div className="ls-meta-label">{t('home.saveQuery')}</div>
           <Input
             autoFocus
             value={name}
             onChange={(event) => setName(event.target.value)}
             maxLength={MAX_NAME_LENGTH}
-            placeholder="Name"
+            placeholder={t('home.namePlaceholder')}
             className="h-8 text-xs"
             onKeyDown={(event) => {
               if (event.key === 'Enter') handleSaveStarred();
@@ -112,7 +115,7 @@ export const SavedQueriesMenu = ({ currentQuery, onApply }: SavedQueriesMenuProp
             style={{ background: 'var(--ls-accent)' }}
           >
             <Star className="h-3.5 w-3.5" />
-            Save
+            {t('home.save')}
           </Button>
         </PopoverContent>
       </Popover>
@@ -122,17 +125,17 @@ export const SavedQueriesMenu = ({ currentQuery, onApply }: SavedQueriesMenuProp
           <button
             type="button"
             className="h-6 w-6 flex items-center justify-center rounded-full hover:bg-gray-200 focus:outline-none"
-            title="Saved queries & history"
-            aria-label="Saved queries & history"
+            title={t('home.savedQueriesHistory')}
+            aria-label={t('home.savedQueriesHistory')}
           >
             <Bookmark size={14} style={{ color: 'var(--ls-text-3)' }} />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-72">
-          <DropdownMenuLabel>Saved queries</DropdownMenuLabel>
+          <DropdownMenuLabel>{t('home.savedQueriesLabel')}</DropdownMenuLabel>
           {savedQueries.length === 0 && (
             <div className="px-2 py-1.5 text-xs" style={{ color: 'var(--ls-text-3)' }}>
-              None yet — star a query to save it.
+              {t('home.noneYetHint')}
             </div>
           )}
           {savedQueries.map((sq) => (
@@ -159,8 +162,8 @@ export const SavedQueriesMenu = ({ currentQuery, onApply }: SavedQueriesMenuProp
                   event.stopPropagation();
                   removeSavedQuery(sq.id);
                 }}
-                aria-label={`Delete ${sq.name}`}
-                title={`Delete ${sq.name}`}
+                aria-label={t('home.deleteQueryAria', { name: sq.name })}
+                title={t('home.deleteQueryAria', { name: sq.name })}
               >
                 <X size={12} />
               </button>
@@ -168,10 +171,10 @@ export const SavedQueriesMenu = ({ currentQuery, onApply }: SavedQueriesMenuProp
           ))}
 
           <DropdownMenuSeparator />
-          <DropdownMenuLabel>Recent</DropdownMenuLabel>
+          <DropdownMenuLabel>{t('home.recentLabel')}</DropdownMenuLabel>
           {recentHistory.length === 0 && (
             <div className="px-2 py-1.5 text-xs" style={{ color: 'var(--ls-text-3)' }}>
-              No history yet.
+              {t('home.noHistoryHint')}
             </div>
           )}
           {recentHistory.map((entry, index) => (
@@ -192,7 +195,7 @@ export const SavedQueriesMenu = ({ currentQuery, onApply }: SavedQueriesMenuProp
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => clearHistory()} className="gap-1.5">
                 <Trash2 className="h-3.5 w-3.5" />
-                Clear history
+                {t('home.clearHistory')}
               </DropdownMenuItem>
             </>
           )}

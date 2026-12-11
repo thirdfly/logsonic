@@ -3,30 +3,28 @@ import { Database, Settings } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { compactNumber } from '@/lib/agent-results';
+import { useT } from '@/lib/i18n';
 
 export type SourceSummary = { name: string; rows?: number; first?: string; last?: string };
 
+type T = ReturnType<typeof useT>;
+
 /** Starter questions that name the user's own sources. */
-export function starterQuestions(sources: SourceSummary[]): string[] {
+export function starterQuestions(sources: SourceSummary[], t: T): string[] {
   if (!sources.length) return [];
   const biggest = [...sources].sort((a, b) => (b.rows ?? 0) - (a.rows ?? 0))[0];
   const list = [
-    `What errors stand out in ${biggest.name}, and when did they start?`,
-    'Find the biggest spike and explain what caused it.',
+    t('agent.starterSourceErrors', { source: biggest.name }),
+    t('agent.starterSpike'),
   ];
   if (sources.length > 1) {
     const other = sources.find((source) => source.name !== biggest.name)!;
-    list.push(`Do problems in ${other.name} line up with ${biggest.name}?`);
+    list.push(t('agent.starterAlign', { other: other.name, biggest: biggest.name }));
   } else {
-    list.push('Compare the last hour with the hour before it.');
+    list.push(t('agent.starterCompare'));
   }
   return list;
 }
-
-const BRING = [
-  'Import logs from /absolute/path/to/folder and summarize the errors.',
-  'Import CloudWatch group /aws/lambda/name with profile default in us-east-1.',
-];
 
 const span = (first?: string, last?: string) => {
   if (!first || !last) return '';
@@ -39,16 +37,14 @@ const span = (first?: string, last?: string) => {
 };
 
 export function SetupCard({ reason, onSettings }: { reason: string; onSettings: () => void }) {
+  const t = useT();
   return (
     <div className="ls-agent-setup" role="alert">
-      <strong>The agent cannot answer yet</strong>
+      <strong>{t('agent.setupTitle')}</strong>
       <p>{reason}</p>
-      <p className="ls-agent-setup-help">
-        Choose a model in Settings &gt; Agent. A local model through Ollama works: start Ollama,
-        pull a model that supports tool calls, then select it there.
-      </p>
+      <p className="ls-agent-setup-help">{t('agent.setupHelp')}</p>
       <button type="button" className="ls-agent-setup-button" onClick={onSettings}>
-        <Settings size={13} aria-hidden="true" /> Open agent settings
+        <Settings size={13} aria-hidden="true" /> {t('agent.openAgentSettings')}
       </button>
     </div>
   );
@@ -67,39 +63,42 @@ export function EmptyState({
   onSend: (text: string) => void;
   onPrefill: (text: string) => void;
 }) {
-  const starters = starterQuestions(sources);
+  const t = useT();
+  const starters = starterQuestions(sources, t);
+  const bring = [t('agent.bringImport'), t('agent.bringCloudwatch')];
   return (
     <div className="ls-agent-empty">
-      <h2>Ask about your logs</h2>
-      <p>
-        The agent searches, charts and compares what is indexed, then drives the table beside it so
-        you can check every claim.
-      </p>
+      <h2>{t('agent.emptyTitle')}</h2>
+      <p>{t('agent.emptyDesc')}</p>
       {setup}
       {sources.length > 0 && (
-        <ul className="ls-agent-sources" aria-label="Indexed sources">
+        <ul className="ls-agent-sources" aria-label={t('agent.indexedSources')}>
           {sources.slice(0, 4).map((source) => (
             <li key={source.name}>
               <button
                 type="button"
                 disabled={disabled}
-                title={`Ask about ${source.name}`}
-                onClick={() => onPrefill(`What stands out in @${source.name} `)}
+                title={t('agent.askAbout', { name: source.name })}
+                onClick={() => onPrefill(t('agent.prefillSource', { name: source.name }))}
               >
                 <Database size={12} aria-hidden="true" />
                 <span className="ls-agent-source-name">{source.name}</span>
-                {source.rows !== undefined && <span>{compactNumber(source.rows)} rows</span>}
+                {source.rows !== undefined && (
+                  <span>{t('agent.rowsShort', { count: compactNumber(source.rows) })}</span>
+                )}
                 <small>{span(source.first, source.last)}</small>
               </button>
             </li>
           ))}
           {sources.length > 4 && (
-            <li className="ls-agent-sources-more">{sources.length - 4} more sources</li>
+            <li className="ls-agent-sources-more">
+              {t('agent.moreSources', { count: sources.length - 4 })}
+            </li>
           )}
         </ul>
       )}
       {starters.length > 0 && (
-        <div className="ls-agent-prompts" aria-label="Suggested questions">
+        <div className="ls-agent-prompts" aria-label={t('agent.suggestedQuestions')}>
           {starters.map((prompt) => (
             <button key={prompt} type="button" disabled={disabled} onClick={() => onSend(prompt)}>
               {prompt}
@@ -107,15 +106,15 @@ export function EmptyState({
           ))}
         </div>
       )}
-      <div className="ls-agent-prompts is-secondary" aria-label="Bring in logs">
-        {BRING.map((prompt) => (
+      <div className="ls-agent-prompts is-secondary" aria-label={t('agent.bringInLogs')}>
+        {bring.map((prompt) => (
           <button key={prompt} type="button" disabled={disabled} onClick={() => onPrefill(prompt)}>
             {prompt}
           </button>
         ))}
       </div>
       <p className="ls-agent-tip">
-        Type <kbd>/</kbd> for quick actions and <kbd>@</kbd> to name a source.
+        {t('agent.tipType')} <kbd>/</kbd> {t('agent.tipQuick')} <kbd>@</kbd> {t('agent.tipName')}
       </p>
     </div>
   );

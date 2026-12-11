@@ -1,6 +1,7 @@
 import { Check, ChevronDown, ChevronUp, Circle, X } from 'lucide-react';
 import { FC, useMemo } from 'react';
 
+import { useT } from '@/lib/i18n';
 import { useImportStore } from '@/stores/useImportStore';
 
 interface UploadProgressProps {
@@ -15,6 +16,7 @@ interface UploadProgressProps {
  */
 export const UploadProgress: FC<UploadProgressProps> = ({ onCancel }) => {
   const files = useImportStore((s) => s.files);
+  const t = useT();
   const expanded = useImportStore((s) => s.isExpandedPerFileDetails);
   const toggle = useImportStore((s) => s.togglePerFileDetails);
 
@@ -35,13 +37,19 @@ export const UploadProgress: FC<UploadProgressProps> = ({ onCancel }) => {
       <div className="ls-imp-modal" role="status" aria-live="polite">
         <div className="ls-imp-spinner" aria-hidden />
         <div style={{ fontSize: 17, fontWeight: 600, color: 'var(--ls-text)' }}>
-          Importing {files.length} file{files.length === 1 ? '' : 's'}
+          {t('import.importingFiles', {
+            count: files.length,
+            unit: files.length === 1 ? 'file' : 'files',
+          })}
         </div>
         <div
           className="ls-imp-mono"
           style={{ marginTop: 4, fontSize: 12.5, color: 'var(--ls-text-3)' }}
         >
-          {processed.toLocaleString()} of ~{expected.toLocaleString()} lines
+          {t('import.progressLines', {
+            processed: processed.toLocaleString(),
+            expected: expected.toLocaleString(),
+          })}
         </div>
         <div className="ls-imp-progress">
           <div className="ls-imp-progress-fill" style={{ width: `${pct}%` }} />
@@ -60,7 +68,7 @@ export const UploadProgress: FC<UploadProgressProps> = ({ onCancel }) => {
           onClick={toggle}
           aria-expanded={expanded}
         >
-          {expanded ? 'Hide per-file details' : 'Show per-file details'}
+          {expanded ? t('import.hideDetails') : t('import.showDetails')}
           {expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
         </button>
 
@@ -87,7 +95,7 @@ export const UploadProgress: FC<UploadProgressProps> = ({ onCancel }) => {
                 );
               const status =
                 f.uploadStatus === 'success'
-                  ? `${f.totalLinesProcessed.toLocaleString()} lines`
+                  ? t('import.linesCount', { count: f.totalLinesProcessed.toLocaleString() })
                   : f.uploadStatus === 'uploading'
                     ? `${f.totalLinesProcessed.toLocaleString()} / ${f.approxLines > 0 ? `~${f.approxLines.toLocaleString()}` : '…'}${
                         f.nativePath && f.ingestRateLinesPerS
@@ -96,7 +104,7 @@ export const UploadProgress: FC<UploadProgressProps> = ({ onCancel }) => {
                       }`
                     : f.uploadStatus === 'failed'
                       ? ''
-                      : 'queued';
+                      : t('import.queued');
               return (
                 <div key={f.id} style={{ padding: '4px 0' }}>
                   <div className="flex items-center" style={{ gap: 8 }}>
@@ -118,13 +126,17 @@ export const UploadProgress: FC<UploadProgressProps> = ({ onCancel }) => {
                   </div>
                   {!!f.rowsFailed && f.rowsFailed > 0 && (
                     <div style={{ paddingLeft: 22, fontSize: 11, color: 'var(--ls-warn)' }}>
-                      {f.rowsFailed.toLocaleString()} row{f.rowsFailed === 1 ? '' : 's'} failed to
-                      parse
+                      {t('import.rowsFailedParse', {
+                        count: f.rowsFailed.toLocaleString(),
+                        unit: f.rowsFailed === 1 ? 's' : '',
+                      })}
                     </div>
                   )}
                   {f.uploadStatus === 'failed' && (
                     <div style={{ paddingLeft: 22, fontSize: 11, color: 'var(--ls-err)' }}>
-                      {f.uploadError || 'Upload failed'}
+                      {f.uploadError === 'Import cancelled'
+                        ? t('import.importCancelled')
+                        : f.uploadError || t('import.uploadFailed')}
                     </div>
                   )}
                 </div>
@@ -135,7 +147,7 @@ export const UploadProgress: FC<UploadProgressProps> = ({ onCancel }) => {
 
         <div style={{ marginTop: 18 }}>
           <button type="button" className="ls-imp-cancel-link" onClick={onCancel}>
-            Cancel import
+            {t('import.cancelImport')}
           </button>
         </div>
       </div>

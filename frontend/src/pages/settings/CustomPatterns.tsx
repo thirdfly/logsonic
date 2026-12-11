@@ -34,6 +34,7 @@ import {
   updateGrokPattern,
 } from '@/lib/api-client';
 import { GrokPatternRequest } from '@/lib/api-types';
+import { useT } from '@/lib/i18n';
 import { buildPatternsExport, parsePatternsImport } from '@/lib/patternExport';
 
 type CustomPatternRow = { key: string; value: string };
@@ -66,6 +67,7 @@ const toDraft = (p: GrokPatternRequest): PatternDraft => ({
 
 const CustomPatterns: FC = () => {
   const { toast } = useToast();
+  const t = useT();
   const navigate = useNavigate();
 
   const [patterns, setPatterns] = useState<GrokPatternRequest[]>([]);
@@ -99,10 +101,10 @@ const CustomPatterns: FC = () => {
         );
         setPatterns(sorted);
       } else {
-        setLoadError(res.error || 'Failed to load patterns');
+        setLoadError(res.error || t('settings.loadFailed'));
       }
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'Failed to load patterns');
+      setLoadError(err instanceof Error ? err.message : t('settings.loadFailed'));
     } finally {
       setLoading(false);
     }
@@ -139,24 +141,24 @@ const CustomPatterns: FC = () => {
     const name = draft.name.trim();
     if (isCreate && !name) {
       toast({
-        title: 'Name required',
-        description: 'Give the pattern a unique name.',
+        title: t('settings.nameRequired'),
+        description: t('settings.nameRequiredDesc'),
         variant: 'destructive',
       });
       return;
     }
     if (isCreate && patterns.some((p) => p.name.toLowerCase() === name.toLowerCase())) {
       toast({
-        title: 'Name already exists',
-        description: `A pattern named "${name}" already exists.`,
+        title: t('settings.nameExists'),
+        description: t('settings.nameExistsDesc', { name }),
         variant: 'destructive',
       });
       return;
     }
     if (!draft.pattern.trim()) {
       toast({
-        title: 'Pattern required',
-        description: 'The pattern body cannot be empty.',
+        title: t('settings.patternRequired'),
+        description: t('settings.patternRequiredDesc'),
         variant: 'destructive',
       });
       return;
@@ -186,22 +188,22 @@ const CustomPatterns: FC = () => {
       const res = isCreate ? await saveGrokPattern(request) : await updateGrokPattern(request);
       if (res.status === 'success') {
         toast({
-          title: isCreate ? 'Pattern created' : 'Pattern updated',
-          description: `"${name}" has been saved.`,
+          title: isCreate ? t('settings.patternCreated') : t('settings.patternUpdated'),
+          description: t('settings.savedDesc', { name }),
         });
         setDraft(null);
         await loadPatterns();
       } else {
         toast({
-          title: isCreate ? 'Create failed' : 'Update failed',
-          description: res.error || 'Could not save the pattern.',
+          title: isCreate ? t('settings.createFailed') : t('settings.updateFailed'),
+          description: res.error || t('settings.saveFailedDesc'),
           variant: 'destructive',
         });
       }
     } catch (err) {
       toast({
-        title: isCreate ? 'Create failed' : 'Update failed',
-        description: err instanceof Error ? err.message : 'Could not save the pattern.',
+        title: isCreate ? t('settings.createFailed') : t('settings.updateFailed'),
+        description: err instanceof Error ? err.message : t('settings.saveFailedDesc'),
         variant: 'destructive',
       });
     } finally {
@@ -216,22 +218,22 @@ const CustomPatterns: FC = () => {
       const res = await deleteGrokPattern(pendingDelete.name);
       if (res.status === 'success') {
         toast({
-          title: 'Pattern deleted',
-          description: `"${pendingDelete.name}" has been removed.`,
+          title: t('settings.patternDeleted'),
+          description: t('settings.removedDesc', { name: pendingDelete.name }),
         });
         setPendingDelete(null);
         await loadPatterns();
       } else {
         toast({
-          title: 'Delete failed',
-          description: res.error || 'Could not delete the pattern.',
+          title: t('settings.deleteFailed'),
+          description: res.error || t('settings.deleteFailedDesc'),
           variant: 'destructive',
         });
       }
     } catch (err) {
       toast({
-        title: 'Delete failed',
-        description: err instanceof Error ? err.message : 'Could not delete the pattern.',
+        title: t('settings.deleteFailed'),
+        description: err instanceof Error ? err.message : t('settings.deleteFailedDesc'),
         variant: 'destructive',
       });
     } finally {
@@ -252,8 +254,11 @@ const CustomPatterns: FC = () => {
     a.remove();
     URL.revokeObjectURL(url);
     toast({
-      title: 'Patterns exported',
-      description: `${patterns.length} pattern${patterns.length === 1 ? '' : 's'} written to JSON.`,
+      title: t('settings.exported'),
+      description:
+        patterns.length === 1
+          ? t('settings.exportedDescOne', { count: patterns.length })
+          : t('settings.exportedDescMany', { count: patterns.length }),
     });
   };
 
@@ -296,25 +301,28 @@ const CustomPatterns: FC = () => {
       await loadPatterns();
 
       const parts: string[] = [];
-      if (created) parts.push(`${created} added`);
-      if (updated) parts.push(`${updated} updated`);
-      if (failed) parts.push(`${failed} failed`);
+      if (created) parts.push(t('settings.importAdded', { count: created }));
+      if (updated) parts.push(t('settings.importUpdated', { count: updated }));
+      if (failed) parts.push(t('settings.importFailedCount', { count: failed }));
       toast({
-        title: failed ? 'Import finished with errors' : 'Import complete',
-        description: parts.join(', ') || 'Nothing to import.',
+        title: failed ? t('settings.importErrors') : t('settings.importDone'),
+        description: parts.join(', ') || t('settings.nothingToImport'),
         variant: failed ? 'destructive' : 'default',
       });
       if (warnings.length) {
         warnings.forEach((w) => console.warn('[pattern import]', w));
         toast({
-          title: `${warnings.length} import note${warnings.length === 1 ? '' : 's'}`,
+          title:
+            warnings.length === 1
+              ? t('settings.importNotesOne', { count: warnings.length })
+              : t('settings.importNotesMany', { count: warnings.length }),
           description: warnings.slice(0, 3).join(' '),
         });
       }
     } catch (err) {
       toast({
-        title: 'Import failed',
-        description: err instanceof Error ? err.message : 'Could not read the file.',
+        title: t('settings.importFailed'),
+        description: err instanceof Error ? err.message : t('settings.importReadError'),
         variant: 'destructive',
       });
     } finally {
@@ -338,11 +346,10 @@ const CustomPatterns: FC = () => {
       {/* Section heading (design .settings-section) */}
       <div style={{ marginBottom: 4 }}>
         <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: 'var(--ls-text)' }}>
-          Custom patterns
+          {t('settings.patternsTitle')}
         </h2>
         <p style={{ margin: '4px 0 14px', fontSize: 12.5, color: 'var(--ls-text-2)' }}>
-          LogSonic uses Grok patterns to extract structured fields from raw log lines at import
-          time. The best-matching pattern wins. Edit, remove, or add patterns below.
+          {t('settings.patternsDesc')}
         </p>
       </div>
 
@@ -351,7 +358,7 @@ const CustomPatterns: FC = () => {
         <div className="ls-set-search">
           <Search size={12} style={{ color: 'var(--ls-text-3)', flexShrink: 0 }} />
           <input
-            placeholder="Filter patterns…"
+            placeholder={t('settings.filterPlaceholder')}
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
           />
@@ -375,26 +382,26 @@ const CustomPatterns: FC = () => {
           variant="outline"
           onClick={() => fileInputRef.current?.click()}
           disabled={importing}
-          title="Import patterns from a JSON file"
+          title={t('settings.importTitle')}
         >
           {importing ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
           ) : (
             <Upload className="h-3.5 w-3.5" />
           )}
-          Import
+          {t('settings.importAction')}
         </Button>
         <Button
           size="sm"
           variant="outline"
           onClick={handleExport}
           disabled={patterns.length === 0}
-          title="Export all patterns to a JSON file"
+          title={t('settings.exportTitle')}
         >
-          <Download className="h-3.5 w-3.5" /> Export
+          <Download className="h-3.5 w-3.5" /> {t('settings.exportAction')}
         </Button>
         <Button size="sm" onClick={openCreate}>
-          <Plus className="h-3.5 w-3.5" /> Add pattern
+          <Plus className="h-3.5 w-3.5" /> {t('settings.addPattern')}
         </Button>
       </div>
 
@@ -404,7 +411,7 @@ const CustomPatterns: FC = () => {
           className="flex items-center justify-center"
           style={{ gap: 8, padding: '48px 0', color: 'var(--ls-text-3)', fontSize: 13 }}
         >
-          <Loader2 size={16} className="animate-spin" /> Loading patterns…
+          <Loader2 size={16} className="animate-spin" /> {t('settings.loadingPatterns')}
         </div>
       ) : loadError ? (
         <div
@@ -420,7 +427,7 @@ const CustomPatterns: FC = () => {
           {loadError}
           <div style={{ marginTop: 10 }}>
             <Button variant="outline" size="sm" onClick={loadPatterns}>
-              Retry
+              {t('common.retry')}
             </Button>
           </div>
         </div>
@@ -436,17 +443,17 @@ const CustomPatterns: FC = () => {
           }}
         >
           <p style={{ fontSize: 14, fontWeight: 500, color: 'var(--ls-text-2)' }}>
-            No saved patterns yet
+            {t('settings.noPatternsYet')}
           </p>
           <p style={{ fontSize: 12.5, marginTop: 4, maxWidth: 380 }}>
-            Add one here, or save a custom pattern while importing logs.
+            {t('settings.noPatternsHint')}
           </p>
           <div className="flex" style={{ gap: 8, marginTop: 16 }}>
             <Button size="sm" onClick={openCreate}>
-              <Plus className="h-3.5 w-3.5" /> Add pattern
+              <Plus className="h-3.5 w-3.5" /> {t('settings.addPattern')}
             </Button>
             <Button variant="outline" size="sm" onClick={() => navigate('/import')}>
-              Go to Import
+              {t('settings.goToImport')}
             </Button>
           </div>
         </div>
@@ -454,10 +461,10 @@ const CustomPatterns: FC = () => {
         <table className="ls-dtable">
           <thead>
             <tr>
-              <th>Name</th>
-              <th>Grok expression</th>
-              <th style={{ width: 110 }}>Primitives</th>
-              <th style={{ width: 80, textAlign: 'right' }}>Priority</th>
+              <th>{t('settings.colName')}</th>
+              <th>{t('settings.colGrok')}</th>
+              <th style={{ width: 110 }}>{t('settings.colPrimitives')}</th>
+              <th style={{ width: 80, textAlign: 'right' }}>{t('settings.colPriority')}</th>
               <th style={{ width: 80 }} />
             </tr>
           </thead>
@@ -465,7 +472,7 @@ const CustomPatterns: FC = () => {
             {filtered.length === 0 ? (
               <tr>
                 <td colSpan={5} className="muted" style={{ textAlign: 'center', padding: '24px' }}>
-                  No patterns match “{filter}”.
+                  {t('settings.noMatch', { filter })}
                 </td>
               </tr>
             ) : (
@@ -501,7 +508,11 @@ const CustomPatterns: FC = () => {
                       {p.pattern}
                     </td>
                     <td className="muted">
-                      {primCount > 0 ? `${primCount} primitive${primCount === 1 ? '' : 's'}` : '—'}
+                      {primCount > 0
+                        ? primCount === 1
+                          ? t('settings.primitiveCountOne', { count: primCount })
+                          : t('settings.primitiveCountMany', { count: primCount })
+                        : '—'}
                     </td>
                     <td style={{ textAlign: 'right' }}>
                       <span className="ls-chip ls-chip-neutral ls-chip-mono">
@@ -516,8 +527,8 @@ const CustomPatterns: FC = () => {
                         <button
                           type="button"
                           className="ls-icon-btn"
-                          aria-label={`Edit ${p.name}`}
-                          title="Edit"
+                          aria-label={t('settings.editNamed', { name: p.name })}
+                          title={t('settings.editAction')}
                           onClick={() => openEdit(p)}
                         >
                           <Pencil size={14} />
@@ -525,8 +536,8 @@ const CustomPatterns: FC = () => {
                         <button
                           type="button"
                           className="ls-icon-btn danger"
-                          aria-label={`Delete ${p.name}`}
-                          title="Delete"
+                          aria-label={t('settings.deleteNamed', { name: p.name })}
+                          title={t('common.delete')}
                           onClick={() => setPendingDelete(p)}
                         >
                           <Trash2 size={14} />
@@ -545,51 +556,49 @@ const CustomPatterns: FC = () => {
       <Dialog open={!!draft} onOpenChange={(open) => !open && setDraft(null)}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{isCreate ? 'Add pattern' : 'Edit pattern'}</DialogTitle>
+            <DialogTitle>{isCreate ? t('settings.addPattern') : t('settings.editPatternTitle')}</DialogTitle>
             <DialogDescription>
-              {isCreate
-                ? 'Create a new Grok pattern. The name must be unique.'
-                : "Update the Grok pattern. The name is the identifier and can't be changed."}
+              {isCreate ? t('settings.createDesc') : t('settings.editDesc')}
             </DialogDescription>
           </DialogHeader>
 
           {draft && (
             <div className="grid gap-4 py-2">
               <div className="grid gap-1.5">
-                <Label htmlFor="edit-name">Name</Label>
+                <Label htmlFor="edit-name">{t('settings.colName')}</Label>
                 <Input
                   id="edit-name"
                   value={draft.name}
                   disabled={!isCreate}
-                  placeholder="my-custom-pattern"
+                  placeholder={t('settings.namePlaceholder')}
                   onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                 />
               </div>
 
               <div className="grid gap-1.5">
-                <Label htmlFor="edit-desc">Description</Label>
+                <Label htmlFor="edit-desc">{t('settings.labelDescription')}</Label>
                 <Input
                   id="edit-desc"
                   value={draft.description}
-                  placeholder="Used for parsing a specific log format"
+                  placeholder={t('settings.descPlaceholder')}
                   onChange={(e) => setDraft({ ...draft, description: e.target.value })}
                 />
               </div>
 
               <div className="grid gap-1.5">
-                <Label htmlFor="edit-pattern">Grok expression</Label>
+                <Label htmlFor="edit-pattern">{t('settings.colGrok')}</Label>
                 <Textarea
                   id="edit-pattern"
                   value={draft.pattern}
                   rows={3}
                   className="font-mono text-xs"
-                  placeholder="%{IP:client} %{WORD:method} %{NUMBER:status}"
+                  placeholder={t('settings.grokPlaceholder')}
                   onChange={(e) => setDraft({ ...draft, pattern: e.target.value })}
                 />
               </div>
 
               <div className="grid gap-1.5">
-                <Label htmlFor="edit-priority">Priority</Label>
+                <Label htmlFor="edit-priority">{t('settings.colPriority')}</Label>
                 <Input
                   id="edit-priority"
                   type="number"
@@ -602,23 +611,23 @@ const CustomPatterns: FC = () => {
               </div>
 
               <div className="grid gap-1.5">
-                <Label>Custom primitives</Label>
+                <Label>{t('settings.labelPrimitives')}</Label>
                 <div className="flex flex-col gap-2">
                   {draft.customRows.length === 0 && (
-                    <p className="text-xs text-muted-foreground">None defined.</p>
+                    <p className="text-xs text-muted-foreground">{t('settings.noneDefined')}</p>
                   )}
                   {draft.customRows.map((row, idx) => (
                     <div key={idx} className="flex items-center gap-2">
                       <Input
                         value={row.key}
-                        placeholder="NAME"
+                        placeholder={t('settings.keyPlaceholder')}
                         className="font-mono text-xs"
                         style={{ flex: '0 0 35%' }}
                         onChange={(e) => updateRow(idx, 'key', e.target.value)}
                       />
                       <Input
                         value={row.value}
-                        placeholder="regex definition"
+                        placeholder={t('settings.valuePlaceholder')}
                         className="font-mono text-xs"
                         onChange={(e) => updateRow(idx, 'value', e.target.value)}
                       />
@@ -626,7 +635,7 @@ const CustomPatterns: FC = () => {
                         type="button"
                         variant="ghost"
                         size="icon"
-                        aria-label="Remove primitive"
+                        aria-label={t('settings.removePrimitiveAria')}
                         onClick={() =>
                           setDraft({
                             ...draft,
@@ -650,7 +659,7 @@ const CustomPatterns: FC = () => {
                         })
                       }
                     >
-                      <Plus className="h-3.5 w-3.5" /> Add primitive
+                      <Plus className="h-3.5 w-3.5" /> {t('settings.addPrimitive')}
                     </Button>
                   </div>
                 </div>
@@ -660,16 +669,17 @@ const CustomPatterns: FC = () => {
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setDraft(null)} disabled={saving}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button onClick={handleSave} disabled={saving}>
               {saving ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" /> Saving…
+                  <Loader2 className="h-4 w-4 animate-spin" /> {t('settings.saving')}
                 </>
               ) : (
                 <>
-                  <Save className="h-4 w-4" /> {isCreate ? 'Create pattern' : 'Save changes'}
+                  <Save className="h-4 w-4" />{' '}
+                  {isCreate ? t('settings.createPattern') : t('settings.saveChanges')}
                 </>
               )}
             </Button>
@@ -681,13 +691,13 @@ const CustomPatterns: FC = () => {
       <AlertDialog open={!!pendingDelete} onOpenChange={(open) => !open && setPendingDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete pattern?</AlertDialogTitle>
+            <AlertDialogTitle>{t('settings.deletePatternConfirm')}</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently remove "{pendingDelete?.name}". This action cannot be undone.
+              {t('settings.deletePatternDesc', { name: pendingDelete?.name ?? '' })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={deleting}>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={(e) => {
                 // Keep the dialog open while the request is in flight; we
@@ -700,10 +710,10 @@ const CustomPatterns: FC = () => {
             >
               {deleting ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" /> Deleting…
+                  <Loader2 className="h-4 w-4 animate-spin" /> {t('settings.deleting')}
                 </>
               ) : (
-                'Delete'
+                t('common.delete')
               )}
             </AlertDialogAction>
           </AlertDialogFooter>

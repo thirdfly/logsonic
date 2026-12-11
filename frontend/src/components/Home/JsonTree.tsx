@@ -1,6 +1,8 @@
 import { Check, ChevronDown, ChevronRight, Copy } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { useT } from '@/lib/i18n';
+
 const valueColors: Record<string, string> = {
   string: 'var(--ls-ok)',
   number: 'var(--ls-warn)',
@@ -11,6 +13,7 @@ const valueColors: Record<string, string> = {
 const JsonCopyButton = ({ value, path }: { value: unknown; path: string }) => {
   const [status, setStatus] = useState('');
   const timer = useRef<ReturnType<typeof setTimeout>>();
+  const t = useT();
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const copy = async () => {
@@ -28,8 +31,8 @@ const JsonCopyButton = ({ value, path }: { value: unknown; path: string }) => {
     <span className="inline-flex items-center gap-1">
       <button
         type="button"
-        aria-label={`Copy JSON at ${path}`}
-        title="Copy as JSON"
+        aria-label={t('home.copyJsonAt', { path })}
+        title={t('home.copyAsJson')}
         onClick={copy}
         className="rounded p-1 hover:bg-[var(--ls-bg-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ls-accent)]"
         style={{ color: 'var(--ls-text-2)' }}
@@ -37,7 +40,7 @@ const JsonCopyButton = ({ value, path }: { value: unknown; path: string }) => {
         {status === 'Copied' ? <Check size={13} /> : <Copy size={13} />}
       </button>
       <span role="status" style={{ fontSize: 11, color: 'var(--ls-text-2)' }}>
-        {status}
+        {status === 'Copied' ? t('home.copied') : status === 'Copy failed' ? t('home.copyFailed') : ''}
       </span>
     </span>
   );
@@ -62,6 +65,7 @@ const JsonNode = ({
   overrides,
   toggle,
 }: NodeProps) => {
+  const t = useT();
   const isContainer = value !== null && typeof value === 'object';
   const isArray = Array.isArray(value);
   const entries = isContainer ? Object.entries(value) : [];
@@ -79,7 +83,7 @@ const JsonNode = ({
         {entries.length > 0 ? (
           <button
             type="button"
-            aria-label={`Toggle ${path}`}
+            aria-label={t('home.togglePath', { path })}
             aria-expanded={expanded}
             onClick={() => toggle(path, !expanded)}
             className="inline-flex items-start gap-1 rounded text-left hover:bg-[var(--ls-bg-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ls-accent)]"
@@ -89,7 +93,15 @@ const JsonNode = ({
               {label}
               {expanded
                 ? opening
-                : `${opening}…${closing} ${entries.length} ${isArray ? (entries.length === 1 ? 'item' : 'items') : entries.length === 1 ? 'property' : 'properties'}`}
+                : `${opening}…${closing} ${
+                    isArray
+                      ? entries.length === 1
+                        ? t('home.jsonItemCount', { n: entries.length })
+                        : t('home.jsonItemsCount', { n: entries.length })
+                      : entries.length === 1
+                        ? t('home.jsonPropertyCount', { n: entries.length })
+                        : t('home.jsonPropertiesCount', { n: entries.length })
+                  }`}
               {!expanded && !isLast && <span>,</span>}
             </span>
           </button>
@@ -129,6 +141,7 @@ const JsonNode = ({
 };
 
 export const JsonTree = ({ data }: { data: unknown }) => {
+  const t = useT();
   const [expandedByDefault, setExpandedByDefault] = useState(false);
   const [overrides, setOverrides] = useState<Record<string, boolean>>({ $: true });
   const setAll = (expanded: boolean) => {
@@ -137,17 +150,17 @@ export const JsonTree = ({ data }: { data: unknown }) => {
   };
 
   return (
-    <section aria-label="Log JSON tree">
+    <section aria-label={t('home.logJsonTree')}>
       <div className="mb-2 flex gap-2">
         <button type="button" className="ls-imp-btn ls-imp-btn--ghost" onClick={() => setAll(true)}>
-          Expand all
+          {t('home.expandAll')}
         </button>
         <button
           type="button"
           className="ls-imp-btn ls-imp-btn--ghost"
           onClick={() => setAll(false)}
         >
-          Collapse all
+          {t('home.collapseAll')}
         </button>
       </div>
       <div

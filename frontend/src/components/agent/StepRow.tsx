@@ -8,6 +8,7 @@ import { useShowView } from './useShowView';
 import { viewForStep } from '@/lib/agent-evidence';
 import { clipText, formatMs, parseOutput, stepResult } from '@/lib/agent-results';
 import { stepError, stepSummary, toolLabel } from '@/lib/agent-turns';
+import { useT } from '@/lib/i18n';
 import { useAgentStore, type AgentStep } from '@/stores/useAgentStore';
 
 const inputChips = (input: Record<string, unknown>): Array<[string, string]> =>
@@ -31,9 +32,14 @@ const pretty = (value: unknown) => {
   return typeof parsed === 'string' ? parsed : JSON.stringify(parsed ?? null, null, 2);
 };
 
-const STATUS_TEXT = { running: 'running', done: 'done', error: 'failed' } as const;
+const STATUS_TEXT = {
+  running: 'agent.statusRunning',
+  done: 'agent.statusDone',
+  error: 'agent.statusFailed',
+} as const;
 
 export function StepRow({ step }: { step: AgentStep }) {
+  const t = useT();
   const onScreen = useAgentStore((state) => state.viewStepId === step.id);
   const { show, applying, error: applyError, note: applyNote } = useShowView();
   const [raw, setRaw] = useState(false);
@@ -69,7 +75,7 @@ export function StepRow({ step }: { step: AgentStep }) {
       <details className="ls-step-body">
         <summary>
           <span className="ls-step-title">{toolLabel(step.tool)}</span>
-          <span className="sr-only">, {STATUS_TEXT[step.status]}: </span>
+          <span className="sr-only">, {t(STATUS_TEXT[step.status])}: </span>
           {step.ms !== undefined && step.status !== 'running' && (
             <span className="ls-step-ms">{formatMs(step.ms)}</span>
           )}

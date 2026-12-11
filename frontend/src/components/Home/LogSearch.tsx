@@ -1,6 +1,7 @@
 import { DateTimeRangeButton } from "@/components/DateRangePicker/DateTimeRangeButton";
 import { useQueryHistoryRecall } from "@/hooks/useQueryHistoryRecall";
 import type { LogResponse, WorkspaceTime } from "@/lib/api-types";
+import { useT } from "@/lib/i18n";
 import { applySynonymSuggestion, findSynonymSuggestions } from "@/lib/search-synonyms";
 import { cn } from "@/lib/utils";
 import { applyWorkspaceTimeToSearchState, searchStateToWorkspaceTime } from "@/lib/workspace-utils";
@@ -20,9 +21,9 @@ import { WorkspaceMenu } from "./WorkspaceMenu";
 // forms people reach for most; Search Help lists the rest (+required, /regex/,
 // numeric comparisons).
 const SYNTAX_HINTS = [
-  { label: '"exact phrase"', insert: '"$CURSOR$"', description: 'Exact phrase match' },
-  { label: 'field:value', insert: '$FIELD$:', description: 'Search in specific field' },
-  { label: '-excluded', insert: '-', description: 'Term must not be present' },
+  { label: '"exact phrase"', insert: '"$CURSOR$"', descKey: 'home.hintExactPhraseDesc' },
+  { label: 'field:value', insert: '$FIELD$:', descKey: 'home.hintFieldDesc' },
+  { label: '-excluded', insert: '-', descKey: 'home.hintExcludeDesc' },
 ];
 const MAX_FIELD_HINTS = 3;
 
@@ -38,6 +39,7 @@ export const LogSearch = ({
 
   // Get the store directly using the hook
   const store = useSearchQueryParamsStore();
+  const t = useT();
 
   const { isLoading } = useLogResultStore();
   const [localSearchQuery, setLocalSearchQuery] = useState(store.searchQuery);
@@ -222,12 +224,12 @@ export const LogSearch = ({
             <Input
               ref={inputRef}
               type="text"
-              aria-label="Search logs"
+              aria-label={t('home.searchAria')}
               value={localSearchQuery}
               onChange={handleInputChange}
               placeholder={isInputFocused
-                ? 'Try level:error or "connection timeout"'
-                : 'Search logs… (/ or ⌘K)'}
+                ? t('home.searchPlaceholderFocused')
+                : t('home.searchPlaceholderIdle')}
               className={cn(
                 "w-full pl-10 pr-20 text-sm rounded-md shadow-sm focus-visible:ring-2 focus-visible:ring-offset-0",
                 "focus-visible:ring-[var(--ls-accent-softer)] focus-visible:border-[var(--ls-accent)]",
@@ -253,8 +255,8 @@ export const LogSearch = ({
                   type="button"
                   onClick={handleClearSearch}
                   className="h-full flex items-center justify-center focus:outline-none"
-                  aria-label="Clear search"
-                  title="Clear search"
+                  aria-label={t('home.clearSearch')}
+                  title={t('home.clearSearch')}
                 >
                   <div className="h-6 w-6 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center transition-colors">
                     <X size={14} className="text-gray-600" />
@@ -290,7 +292,7 @@ export const LogSearch = ({
                 onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--ls-accent)')}
                 disabled={isLoading}
               >
-                <span className="hidden sm:inline mr-1.5">{isLoading ? 'Searching…' : 'Search'}</span>
+                <span className="hidden sm:inline mr-1.5">{isLoading ? t('home.searching') : t('home.search')}</span>
                 <ArrowRight size={14} />
               </Button>
             </div>
@@ -304,14 +306,14 @@ export const LogSearch = ({
               className="text-[10px] font-semibold uppercase tracking-wider mr-0.5"
               style={{ color: 'var(--ls-text-3)' }}
             >
-              Syntax:
+              {t('home.syntaxLabel')}
             </span>
             {SYNTAX_HINTS.map((hint) => (
               <button
                 key={hint.label}
                 type="button"
                 onClick={() => handleHintInsert(hint.insert)}
-                title={hint.description}
+                title={t(hint.descKey)}
                 className="inline-flex items-center px-2 py-0.5 transition-colors"
                 style={{
                   borderRadius: 4,
@@ -340,14 +342,14 @@ export const LogSearch = ({
                   className="text-[10px] font-semibold uppercase tracking-wider mr-0.5"
                   style={{ color: 'var(--ls-text-3)' }}
                 >
-                  Fields:
+                  {t('home.fieldsLabel')}
                 </span>
                 {columnHints.map((col) => (
                   <button
                     key={col}
                     type="button"
                     onClick={() => handleColumnHint(col)}
-                    title={`Search in field: ${col}`}
+                    title={t('home.searchInFieldTitle', { col })}
                     className="inline-flex items-center px-2 py-0.5 transition-colors"
                     style={{
                       borderRadius: 4,
@@ -373,14 +375,17 @@ export const LogSearch = ({
               className="text-[10px] font-semibold uppercase tracking-wider mr-0.5"
               style={{ color: 'var(--ls-text-3)' }}
             >
-              Also search:
+              {t('home.alsoSearchLabel')}
             </span>
             {synonymSuggestions.map((suggestion) => (
               <button
                 key={suggestion.term}
                 type="button"
                 onClick={() => handleSynonymInsert(suggestion.term)}
-                title={`Also search for "${suggestion.term}" (related to "${suggestion.matched}")`}
+                title={t('home.alsoSearchTitle', {
+                  term: suggestion.term,
+                  matched: suggestion.matched,
+                })}
                 className="inline-flex items-center px-2 py-0.5 transition-colors"
                 style={{
                   borderRadius: 4,
@@ -417,13 +422,13 @@ export const LogSearch = ({
                 onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--ls-text-3)')}
               >
                 <HelpCircle className="h-3 w-3" />
-                Search Help
+                {t('home.searchHelp')}
               </Button>
             } />
 
             {store.searchQuery && (
               <span className="ls-search-meta-query flex items-center gap-1">
-                <span className="ls-meta-label">Query:</span>
+                <span className="ls-meta-label">{t('home.queryLabel')}</span>
                 <span className="ls-chip ls-chip-warn ls-chip-mono">
                   {store.searchQuery}
                 </span>
@@ -433,7 +438,7 @@ export const LogSearch = ({
 
             {store.lastSearchStart && store.lastSearchEnd && (
               <span className="ls-search-meta-range flex items-center gap-1">
-                <span className="ls-meta-label">Range:</span>
+                <span className="ls-meta-label">{t('home.rangeLabel')}</span>
                 <span className="ls-chip ls-chip-neutral">
                   {store.lastSearchStart.toLocaleString()} – {store.lastSearchEnd.toLocaleString()}
                   <span className="ls-chip-sub ml-1">({store.timeZone})</span>

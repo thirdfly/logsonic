@@ -1,5 +1,8 @@
 import { AlertTriangle, CheckCircle, X } from 'lucide-react';
 import { FC } from 'react';
+
+import { useT } from '@/lib/i18n';
+
 interface StatusBannerProps {
   type: 'success' | 'error' | 'warning';
   title: string;
@@ -7,41 +10,37 @@ interface StatusBannerProps {
   onClose: () => void;
 }
 
-export const StatusBanner: FC<StatusBannerProps> = ({
-  type,
-  title,
-  message,
-  onClose
-}) => {
+export const StatusBanner: FC<StatusBannerProps> = ({ type, title, message, onClose }) => {
+  const t = useT();
   const styles = {
     success: {
       bg: 'bg-green-50',
       text: 'text-green-700',
       icon: <CheckCircle className="h-5 w-5 mr-2 text-green-600" />,
-      hover: 'hover:bg-green-100'
+      hover: 'hover:bg-green-100',
     },
     error: {
       bg: 'bg-red-50',
       text: 'text-red-600',
       icon: <AlertTriangle className="h-5 w-5 mr-2" />,
-      hover: 'hover:bg-red-100'
+      hover: 'hover:bg-red-100',
     },
     warning: {
       bg: 'bg-yellow-50',
       text: 'text-yellow-700',
       icon: <AlertTriangle className="h-5 w-5 mr-2 text-yellow-600" />,
-      hover: 'hover:bg-yellow-100'
-    }
+      hover: 'hover:bg-yellow-100',
+    },
   };
 
   const style = styles[type];
 
   return (
     <div className={`${style.bg} ${style.text} p-4 rounded-md text-base shadow-sm relative`}>
-      <button 
-        onClick={onClose} 
+      <button
+        onClick={onClose}
         className={`absolute top-2 right-2 p-1 ${style.hover} rounded-full`}
-        aria-label="Close"
+        aria-label={t('common.close')}
       >
         <X className="h-4 w-4" />
       </button>
@@ -54,4 +53,4 @@ export const StatusBanner: FC<StatusBannerProps> = ({
   );
 };
 
-export default StatusBanner; 
+export default StatusBanner;

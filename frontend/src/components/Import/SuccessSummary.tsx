@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { formatSize } from './utils/importGate';
 
 import { getSystemInfo } from '@/lib/api-client';
+import { useT } from '@/lib/i18n';
 import { useImportStore } from '@/stores/useImportStore';
 import { useSearchQueryParamsStore } from '@/stores/useSearchQueryParams';
 import { useSystemInfoStore } from '@/stores/useSystemInfoStore';
@@ -20,6 +21,7 @@ const REDIRECT_SECONDS = 5;
 export const SuccessSummary: FC = () => {
   const files = useImportStore((s) => s.files);
   const reset = useImportStore((s) => s.reset);
+  const t = useT();
   const navigate = useNavigate();
   const setSystemInfo = useSystemInfoStore((s) => s.setSystemInfo);
   const resetSearchParams = useSearchQueryParamsStore((s) => s.resetStore);
@@ -84,15 +86,23 @@ export const SuccessSummary: FC = () => {
             color: allOk ? 'var(--ls-ok)' : 'var(--ls-warn)',
           }}
         >
-          {allOk ? 'Import complete' : 'Import finished with errors'}
+          {allOk ? t('import.importComplete') : t('import.importFinishedErrors')}
         </div>
         <div
           className="ls-imp-mono"
           style={{ marginTop: 4, fontSize: 13, color: allOk ? 'var(--ls-ok)' : 'var(--ls-text-2)' }}
         >
           {allOk
-            ? `${files.length} file${files.length === 1 ? '' : 's'} · ${lines.toLocaleString()} lines${bytes > 0 ? ` · ${formatSize(bytes)}` : ''}`
-            : `${succeeded.length} succeeded · ${failed.length} failed · ${lines.toLocaleString()} lines`}
+            ? `${t('import.summaryAllOk', {
+                count: files.length,
+                unit: files.length === 1 ? 'file' : 'files',
+                lines: lines.toLocaleString(),
+              })}${bytes > 0 ? ` · ${formatSize(bytes)}` : ''}`
+            : t('import.summaryPartial', {
+                ok: succeeded.length,
+                failed: failed.length,
+                lines: lines.toLocaleString(),
+              })}
         </div>
 
         {!allOk && (
@@ -109,7 +119,10 @@ export const SuccessSummary: FC = () => {
                 <span style={{ fontWeight: 600, color: 'var(--ls-text)' }}>{f.fileName}</span>
                 <span style={{ color: 'var(--ls-err)' }}>
                   {' '}
-                  — {f.uploadError || 'Upload failed'}
+                  —{' '}
+                  {f.uploadError === 'Import cancelled'
+                    ? t('import.importCancelled')
+                    : f.uploadError || t('import.uploadFailed')}
                 </span>
               </div>
             ))}
@@ -118,12 +131,12 @@ export const SuccessSummary: FC = () => {
 
         {allOk && (
           <div style={{ marginTop: 14, fontSize: 12.5, color: 'var(--ls-text-2)' }}>
-            Redirecting to home in {remaining}s…
+            {t('import.redirecting', { count: remaining })}
           </div>
         )}
         <div style={{ marginTop: 14 }}>
           <button type="button" className="ls-imp-ok-btn" onClick={goHome}>
-            View in LogSonic →
+            {t('import.viewInLogsonic')}
           </button>
         </div>
       </div>

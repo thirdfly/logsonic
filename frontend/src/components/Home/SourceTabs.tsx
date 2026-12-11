@@ -1,8 +1,10 @@
+import { Plus, X } from 'lucide-react';
+import { useMemo } from 'react';
+
+import { useT } from '@/lib/i18n';
 import { useLogResultStore } from '@/stores/useLogResultStore';
 import { useSearchQueryParamsStore } from '@/stores/useSearchQueryParams';
 import { useSystemInfoStore } from '@/stores/useSystemInfoStore';
-import { Plus, X } from 'lucide-react';
-import { useMemo } from 'react';
 
 const colorForSource = (name: string) => {
   let h = 0;
@@ -21,11 +23,9 @@ export const SourceTabs = () => {
   const { systemInfo } = useSystemInfoStore();
   const { sources, setSources } = useSearchQueryParamsStore();
   const { logData } = useLogResultStore();
+  const t = useT();
 
-  const allSources = useMemo(
-    () => systemInfo?.storage_info?.source_names ?? [],
-    [systemInfo]
-  );
+  const allSources = useMemo(() => systemInfo?.storage_info?.source_names ?? [], [systemInfo]);
 
   const counts = useMemo(() => {
     const result = new Map<string, number>();
@@ -146,7 +146,7 @@ export const SourceTabs = () => {
                   e.stopPropagation();
                   removeSource(s);
                 }}
-                aria-label={`Remove ${s}`}
+                aria-label={t('home.removeSourceAria', { name: s })}
                 className="grid place-items-center rounded"
                 style={{
                   width: 14,
@@ -185,9 +185,9 @@ export const SourceTabs = () => {
 
       <button
         type="button"
-        onClick={() => window.location.hash = '#/import'}
+        onClick={() => (window.location.hash = '#/import')}
         className="inline-flex items-center"
-        title="Import a new source"
+        title={t('home.importSourceTitle')}
         style={{
           gap: 6,
           height: 28,
@@ -208,7 +208,7 @@ export const SourceTabs = () => {
         }}
       >
         <Plus size={13} />
-        <span>Add source</span>
+        <span>{t('home.addSource')}</span>
       </button>
 
       <div
@@ -224,7 +224,7 @@ export const SourceTabs = () => {
         {logData?.total_count !== undefined && (
           <>
             <span>
-              Indexed{' '}
+              {t('home.indexedPrefix')}{' '}
               <b
                 style={{
                   color: 'var(--ls-text)',
@@ -234,7 +234,7 @@ export const SourceTabs = () => {
               >
                 {logData.total_count.toLocaleString()}
               </b>{' '}
-              events
+              {t('home.indexedSuffix')}
             </span>
           </>
         )}

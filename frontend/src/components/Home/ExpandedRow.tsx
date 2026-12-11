@@ -1,4 +1,5 @@
 import { useSearchParser } from '@/hooks/useSearchParser.tsx';
+import { useT } from '@/lib/i18n';
 import { useSearchQueryParamsStore } from '@/stores/useSearchQueryParams';
 import { Check, Copy } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -13,6 +14,7 @@ interface Log {
 // Simple copy button component
 const CopyButton = ({ content }: { content: string }) => {
   const [copied, setCopied] = useState(false);
+  const t = useT();
 
   const handleCopy = () => {
     navigator.clipboard.writeText(content);
@@ -27,8 +29,8 @@ const CopyButton = ({ content }: { content: string }) => {
       style={{ color: 'var(--ls-text-3)' }}
       onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--ls-accent)')}
       onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--ls-text-3)')}
-      title="Copy to clipboard"
-      aria-label={copied ? 'Copied' : 'Copy to clipboard'}
+      title={t('home.copyToClipboard')}
+      aria-label={copied ? t('home.copied') : t('home.copyToClipboard')}
     >
       {copied ? (
         <Check className="h-3.5 w-3.5" style={{ color: 'var(--ls-ok)' }} />
@@ -45,6 +47,7 @@ const CopyButton = ({ content }: { content: string }) => {
 export const ExpandedRow = ({ data }: { data: Log }) => {
   const [activeTab, setActiveTab] = useState<'raw' | 'fields' | 'tree'>('fields');
   const store = useSearchQueryParamsStore();
+  const t = useT();
   const { parseSearchQuery, createHighlighter } = useSearchParser();
 
   const treeData = useMemo(() => {
@@ -107,13 +110,13 @@ export const ExpandedRow = ({ data }: { data: Log }) => {
         }}
       >
         <button onClick={() => setActiveTab('fields')} style={tabBtn(activeTab === 'fields')}>
-          Extracted fields
+          {t('home.extractedFields')}
         </button>
         <button onClick={() => setActiveTab('raw')} style={tabBtn(activeTab === 'raw')}>
-          Raw log
+          {t('home.rawLog')}
         </button>
         <button onClick={() => setActiveTab('tree')} style={tabBtn(activeTab === 'tree')}>
-          JSON tree
+          {t('home.jsonTreeTab')}
         </button>
         <div className="ml-auto">
           <CopyButton
@@ -217,8 +220,8 @@ export const ExpandedRow = ({ data }: { data: Log }) => {
                                 e.currentTarget.style.background = 'transparent';
                                 e.currentTarget.style.color = 'var(--ls-text-3)';
                               }}
-                              title="Copy value"
-                              aria-label={`Copy value of ${key}`}
+                              title={t('home.copyValue')}
+                              aria-label={t('home.copyValueOf', { key })}
                             >
                               <Copy className="h-3 w-3" />
                             </button>

@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { pauseLiveSubscriber, resumeLiveSubscriber } from '@/lib/api-client';
+import { useT } from '@/lib/i18n';
 import { isLiveDataAvailable, liveActiveSourceCount, useLiveLogStore } from '@/stores/useLiveLogStore';
 import { useSearchQueryParamsStore } from '@/stores/useSearchQueryParams';
 import { useSystemInfoStore } from '@/stores/useSystemInfoStore';
@@ -31,6 +32,7 @@ export const LogViewerHeader = (
 
 ) => {
   const store = useSearchQueryParamsStore();
+  const t = useT();
 
   // Toggle lock state
   const toggleLock = useCallback(() => {
@@ -62,18 +64,20 @@ export const LogViewerHeader = (
           ? 'listening'
           : 'connecting';
   const liveBadgeText = liveBadgeState === 'active'
-    ? 'Live'
+    ? t('home.liveBadgeActive')
     : liveBadgeState === 'paused'
-      ? 'Paused'
+      ? t('home.liveBadgePaused')
       : liveBadgeState === 'error'
-        ? 'Live error'
+        ? t('home.liveBadgeError')
         : liveBadgeState === 'listening'
-          ? 'Listening'
-          : 'Connecting';
+          ? t('home.liveBadgeListening')
+          : t('home.liveBadgeConnecting');
   const liveBadgeDetail = liveSourceCount > 0
-    ? `${liveSourceCount} ${liveSourceCount === 1 ? 'source' : 'sources'}`
+    ? liveSourceCount === 1
+      ? t('home.liveSourcesOne', { n: liveSourceCount })
+      : t('home.liveSourcesMany', { n: liveSourceCount })
     : liveRowsLength > 0
-      ? `${liveRowsLength.toLocaleString()} rows`
+      ? t('home.rowsCount', { n: liveRowsLength.toLocaleString() })
       : '';
   const liveBadgeStyle = liveBadgeState === 'active'
     ? {
@@ -116,10 +120,10 @@ export const LogViewerHeader = (
       setLivePaused(true);
       setLiveError(null);
     } catch (error) {
-      setLiveError(error instanceof Error ? error.message : 'Live control request failed');
+      setLiveError(error instanceof Error ? error.message : t('home.liveControlFailed'));
       return;
     }
-  }, [livePaused, liveSubscriberId, setLiveError, setLivePaused]);
+  }, [livePaused, liveSubscriberId, setLiveError, setLivePaused, t]);
 
  
   // Filter out _raw and _src fields
@@ -176,16 +180,16 @@ export const LogViewerHeader = (
                 variant="ghost"
                 disabled={store.isColumnLocked}
                 className="ls-toolbar-btn h-7 rounded px-2 flex items-center gap-1.5"
-                aria-label="Choose columns"
+                aria-label={t('home.chooseColumns')}
               >
                 <Columns className="h-3.5 w-3.5" />
-                <span className="ls-toolbar-label text-xs">Columns</span>
+                <span className="ls-toolbar-label text-xs">{t('home.columnsLabel')}</span>
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-[min(24rem,calc(100vw-2rem))] p-4" side="right" align="center">
               <div className="space-y-4">
                 <div className="flex justify-between items-center">
-                  <h4 className="font-medium text-base">Choose columns</h4>
+                  <h4 className="font-medium text-base">{t('home.chooseColumns')}</h4>
                   <Button
                     variant="ghost"
                     size="sm"
@@ -193,7 +197,7 @@ export const LogViewerHeader = (
                     onClick={() => setIsColumnPopoverOpen(false)}
                   >
                     <X className="h-4 w-4" style={{ color: 'var(--ls-text-3)' }} />
-                    <span className="sr-only">Close</span>
+                    <span className="sr-only">{t('home.close')}</span>
                   </Button>
                 </div>
 
@@ -201,7 +205,7 @@ export const LogViewerHeader = (
                 <div className="relative">
                   <Search className="absolute left-2 top-2.5 h-4 w-4" style={{ color: 'var(--ls-text-3)' }} />
                   <Input
-                    placeholder="Search columns..."
+                    placeholder={t('home.searchColumnsPlaceholder')}
                     value={headerSearchQuery}
                     onChange={(e) => setHeaderSearchQuery(e.target.value)}
                     className="pl-8"
@@ -211,7 +215,7 @@ export const LogViewerHeader = (
                       className="absolute right-2 top-2.5"
                       style={{ color: 'var(--ls-text-3)' }}
                       onClick={() => setHeaderSearchQuery('')}
-                      aria-label="Clear search"
+                      aria-label={t('home.clearSearch')}
                     >
                       <XCircle className="h-4 w-4" />
                     </button>
@@ -255,7 +259,7 @@ export const LogViewerHeader = (
                         handleColumnSelectionChange(store.mandatoryColumns);
                       }}
                     >
-                      Clear All
+                      {t('home.clearAll')}
                     </Button>
                     <Button
                       variant="outline"
@@ -265,7 +269,7 @@ export const LogViewerHeader = (
                         handleColumnSelectionChange([...availableColumns]);
                       }}
                     >
-                      Select All
+                      {t('home.selectAll')}
                     </Button>
                   </div>
                   <Button
@@ -276,7 +280,7 @@ export const LogViewerHeader = (
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--ls-accent)')}
                     onClick={() => setIsColumnPopoverOpen(false)}
                   >
-                    Close
+                    {t('home.close')}
                   </Button>
                 </div>
               </div>
@@ -288,29 +292,29 @@ export const LogViewerHeader = (
 	            className="ls-toolbar-btn h-7 rounded px-2 flex items-center gap-1.5"
 	            onClick={autofitColumns}
 	            disabled={store.isColumnLocked || liveAvailable}
-	            title="Fit column widths"
-	            aria-label="Fit column widths"
+	            title={t('home.fitColumnWidths')}
+	            aria-label={t('home.fitColumnWidths')}
 	          >
             <Maximize2 className="h-3.5 w-3.5" />
-            <span className="ls-toolbar-label hidden text-xs sm:inline">Fit widths</span>
+            <span className="ls-toolbar-label hidden text-xs sm:inline">{t('home.fitWidths')}</span>
           </Button>
 
           <Button
             variant="ghost"
             className="ls-toolbar-btn h-7 rounded px-2 flex items-center gap-1.5"
             onClick={toggleLock}
-            title={store.isColumnLocked ? "Unlock layout" : "Lock layout"}
-            aria-label={store.isColumnLocked ? "Unlock layout" : "Lock layout"}
+            title={store.isColumnLocked ? t('home.unlockLayout') : t('home.lockLayout')}
+            aria-label={store.isColumnLocked ? t('home.unlockLayout') : t('home.lockLayout')}
           >
             {store.isColumnLocked ? (
               <>
                 <Unlock className="h-3.5 w-3.5" />
-                <span className="ls-toolbar-label hidden text-xs sm:inline">Unlock layout</span>
+                <span className="ls-toolbar-label hidden text-xs sm:inline">{t('home.unlockLayout')}</span>
               </>
             ) : (
               <>
                 <Lock className="h-3.5 w-3.5" />
-                <span className="ls-toolbar-label hidden text-xs sm:inline">Lock layout</span>
+                <span className="ls-toolbar-label hidden text-xs sm:inline">{t('home.lockLayout')}</span>
               </>
             )}
 	          </Button>
@@ -328,7 +332,7 @@ export const LogViewerHeader = (
 	              className={`ls-live-indicator ls-live-indicator--${liveBadgeState}`}
 	              role="status"
 	              aria-live="polite"
-	              title={liveError || (liveAvailable ? 'Live data is available' : 'Listening for live data')}
+	              title={liveError || (liveAvailable ? t('home.liveAvailableTitle') : t('home.liveListeningTitle'))}
 	              style={liveBadgeStyle}
 	            >
 	              <span className="ls-live-dot" aria-hidden />
@@ -346,18 +350,18 @@ export const LogViewerHeader = (
 	              className="ls-toolbar-btn h-7 rounded-none px-2.5 flex items-center gap-1"
 	              onClick={togglePause}
 	              disabled={liveSourceCount === 0 || !liveSubscriberId}
-	              title={livePaused ? 'Resume live rows' : 'Pause live rows'}
-	              aria-label={livePaused ? 'Resume live rows' : 'Pause live rows'}
+	              title={livePaused ? t('home.resumeLiveRows') : t('home.pauseLiveRows')}
+	              aria-label={livePaused ? t('home.resumeLiveRows') : t('home.pauseLiveRows')}
 	            >
 	              {livePaused ? (
 	                <>
 	                  <Play className="h-3.5 w-3.5" />
-	                  <span className="text-xs">Resume</span>
+	                  <span className="text-xs">{t('home.resume')}</span>
 	                </>
 	              ) : (
 	                <>
 	                  <Pause className="h-3.5 w-3.5" />
-	                  <span className="text-xs">Pause</span>
+	                  <span className="text-xs">{t('home.pause')}</span>
 	                </>
 	              )}
 	            </Button>
@@ -374,19 +378,19 @@ export const LogViewerHeader = (
 	          {liveAvailable ? (
 	            <span className="flex items-center gap-1.5">
 	              <span className="font-semibold" style={{ color: liveConnected ? 'var(--ls-ok)' : 'var(--ls-warn)' }}>
-	                {liveConnected ? 'connected' : 'connecting'}
+	                {liveConnected ? t('home.connected') : t('home.connecting')}
 	              </span>
 	              <span style={{ color: 'var(--ls-text-4)' }}>
-	                {liveRowsLength.toLocaleString()} live
+	                {t('home.liveRowsStat', { n: liveRowsLength.toLocaleString() })}
 	              </span>
 	              {liveSkippedCount > 0 && (
 	                <span style={{ color: 'var(--ls-text-4)' }}>
-	                  · {liveSkippedCount.toLocaleString()} skipped
+	                  {t('home.skippedStat', { n: liveSkippedCount.toLocaleString() })}
 	                </span>
 	              )}
 	              {liveError && (
 	                <span title={liveError} style={{ color: 'var(--ls-warn)' }}>
-	                  · error
+	                  {t('home.errorStat')}
 	                </span>
 	              )}
 	            </span>
@@ -395,15 +399,15 @@ export const LogViewerHeader = (
               <span className="font-semibold" style={{ color: 'var(--ls-text)', fontFamily: 'var(--ls-font-mono)' }}>
                 {store.resultCount.toLocaleString()}
               </span>
-              <span style={{ color: 'var(--ls-text-4)' }}>matches</span>
+              <span style={{ color: 'var(--ls-text-4)' }}>{t('home.matches')}</span>
               {systemInfo?.storage_info?.total_log_entries != null && systemInfo.storage_info.total_log_entries !== store.resultCount && (
                 <span className="ls-stat-indexed" style={{ color: 'var(--ls-text-4)' }}>
-                  · {systemInfo.storage_info.total_log_entries.toLocaleString()} indexed
+                  {t('home.indexedStat', { n: systemInfo.storage_info.total_log_entries.toLocaleString() })}
                 </span>
               )}
             </span>
           ) : (
-            <span style={{ color: 'var(--ls-text-4)', fontStyle: 'italic' }}>No matches</span>
+            <span style={{ color: 'var(--ls-text-4)', fontStyle: 'italic' }}>{t('home.noMatches')}</span>
           )}
         </div>
       </div>

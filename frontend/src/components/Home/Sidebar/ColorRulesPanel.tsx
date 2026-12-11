@@ -5,6 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 import { ColorRule, useColorRuleStore } from "@/stores/useColorRuleStore";
 import { useLogResultStore } from "@/stores/useLogResultStore";
 import { useSearchQueryParamsStore } from "@/stores/useSearchQueryParams";
@@ -84,33 +85,39 @@ const ColorSwatchPicker = ({
 }: {
   selected: string;
   onSelect: (bg: string) => void;
-}) => (
-  <div className="grid grid-cols-7 gap-1.5">
-    {HIGHLIGHT_COLORS.map((c) => (
-      <Tooltip key={c.bg}>
-        <TooltipTrigger asChild>
-          <button
-            type="button"
-            onClick={() => onSelect(c.bg)}
-            className={cn(
-              'h-6 w-6 rounded-md border transition-all flex items-center justify-center',
-              c.bg,
-              selected === c.bg
-                ? 'ring-2 ring-offset-1 ring-[var(--ls-accent)] scale-105 border-transparent'
-                : 'border-[var(--ls-border)] hover:scale-105'
-            )}
-            aria-label={c.name}
-          >
-            {selected === c.bg && <Check className={cn('h-3 w-3', c.text)} />}
-          </button>
-        </TooltipTrigger>
-        <TooltipContent side="bottom" className="py-1 px-2 text-xs">
-          {c.name}
-        </TooltipContent>
-      </Tooltip>
-    ))}
-  </div>
-);
+}) => {
+  const t = useT();
+  return (
+    <div className="grid grid-cols-7 gap-1.5">
+      {HIGHLIGHT_COLORS.map((c) => {
+        const nameKey = `home.color${c.name}`;
+        return (
+          <Tooltip key={c.bg}>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                onClick={() => onSelect(c.bg)}
+                className={cn(
+                  'h-6 w-6 rounded-md border transition-all flex items-center justify-center',
+                  c.bg,
+                  selected === c.bg
+                    ? 'ring-2 ring-offset-1 ring-[var(--ls-accent)] scale-105 border-transparent'
+                    : 'border-[var(--ls-border)] hover:scale-105'
+                )}
+                aria-label={t(nameKey)}
+              >
+                {selected === c.bg && <Check className={cn('h-3 w-3', c.text)} />}
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" className="py-1 px-2 text-xs">
+              {t(nameKey)}
+            </TooltipContent>
+          </Tooltip>
+        );
+      })}
+    </div>
+  );
+};
 
 type DraftRule = Omit<ColorRule, 'id'>;
 
@@ -133,6 +140,7 @@ const RuleCard = ({
   onDelete: () => void;
   onEdit: () => void;
 }) => {
+  const t = useT();
   const titleColor = titleColorFromBg(rule.color);
   const disabled = !rule.enabled;
 
@@ -153,7 +161,7 @@ const RuleCard = ({
             'flex-1 min-w-0 truncate text-left text-[12px] font-semibold tracking-tight leading-tight hover:underline',
             disabled ? 'text-[var(--ls-text-3)]' : titleColor
           )}
-          title={`Edit rule: ${ruleTitle(rule)}`}
+          title={t('home.editRuleTitle', { title: ruleTitle(rule) })}
         >
           {ruleTitle(rule)}
         </button>
@@ -161,8 +169,8 @@ const RuleCard = ({
           type="button"
           onClick={onEdit}
           className="h-5 w-5 grid place-items-center rounded text-[var(--ls-text-3)] hover:text-[var(--ls-text)] hover:bg-[var(--ls-bg-2)] transition-colors opacity-0 group-hover:opacity-100"
-          aria-label="Edit rule"
-          title="Edit rule"
+          aria-label={t('home.editRule')}
+          title={t('home.editRule')}
         >
           <Pencil className="h-3 w-3" />
         </button>
@@ -175,8 +183,8 @@ const RuleCard = ({
           type="button"
           onClick={onDelete}
           className="h-5 w-5 grid place-items-center rounded text-[var(--ls-text-3)] hover:text-[var(--ls-text)] hover:bg-[var(--ls-bg-2)] transition-colors"
-          aria-label="Delete rule"
-          title="Delete rule"
+          aria-label={t('home.deleteRule')}
+          title={t('home.deleteRule')}
         >
           <Trash2 className="h-3 w-3" />
         </button>
@@ -210,6 +218,7 @@ const RuleForm = ({
   onCancel: () => void;
   mode: 'add' | 'edit';
 }) => {
+  const t = useT();
   const saveDisabled = !draft.field || (draft.operator !== 'exists' && !draft.value);
 
   return (
@@ -222,7 +231,7 @@ const RuleForm = ({
     >
       <div className="grid grid-cols-2 gap-1.5">
         <div className="space-y-1">
-          <FieldLabel htmlFor="rule-field">Field</FieldLabel>
+          <FieldLabel htmlFor="rule-field">{t('home.ruleFieldLabel')}</FieldLabel>
           <Select
             value={draft.field}
             onValueChange={(value) => setDraft({ ...draft, field: value })}
@@ -232,7 +241,7 @@ const RuleForm = ({
               className={COMPACT_TRIGGER_CLS}
               disabled={!availableFields.length}
             >
-              <SelectValue placeholder="Select field" />
+              <SelectValue placeholder={t('home.selectFieldPlaceholder')} />
             </SelectTrigger>
             <SelectContent>
               {availableFields.map((field) => (
@@ -244,7 +253,7 @@ const RuleForm = ({
           </Select>
         </div>
         <div className="space-y-1">
-          <FieldLabel htmlFor="rule-operator">Operator</FieldLabel>
+          <FieldLabel htmlFor="rule-operator">{t('home.ruleOperatorLabel')}</FieldLabel>
           <Select
             value={draft.operator}
             onValueChange={(value) =>
@@ -255,11 +264,11 @@ const RuleForm = ({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="eq" className="text-[11px]">Equals (=)</SelectItem>
-              <SelectItem value="neq" className="text-[11px]">Not equals (≠)</SelectItem>
-              <SelectItem value="contains" className="text-[11px]">Contains</SelectItem>
-              <SelectItem value="exists" className="text-[11px]">Exists</SelectItem>
-              <SelectItem value="regex" className="text-[11px]">Regex</SelectItem>
+              <SelectItem value="eq" className="text-[11px]">{t('home.opEquals')}</SelectItem>
+              <SelectItem value="neq" className="text-[11px]">{t('home.opNotEquals')}</SelectItem>
+              <SelectItem value="contains" className="text-[11px]">{t('home.opContains')}</SelectItem>
+              <SelectItem value="exists" className="text-[11px]">{t('home.opExists')}</SelectItem>
+              <SelectItem value="regex" className="text-[11px]">{t('home.opRegex')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -267,7 +276,7 @@ const RuleForm = ({
 
       <div className="space-y-1">
         <FieldLabel htmlFor="rule-value">
-          {draft.operator === 'exists' ? 'Value (not needed)' : 'Value'}
+          {draft.operator === 'exists' ? t('home.ruleValueNotNeeded') : t('home.ruleValueLabel')}
         </FieldLabel>
         <Input
           id="rule-value"
@@ -276,17 +285,17 @@ const RuleForm = ({
           className={COMPACT_INPUT_CLS}
           placeholder={
             draft.operator === 'exists'
-              ? 'No value needed'
+              ? t('home.noValueNeededPlaceholder')
               : draft.operator === 'regex'
               ? 'error|warning'
-              : 'Value to match'
+              : t('home.valueToMatchPlaceholder')
           }
           disabled={draft.operator === 'exists'}
         />
       </div>
 
       <div className="space-y-1">
-        <FieldLabel>Color</FieldLabel>
+        <FieldLabel>{t('home.colorLabel')}</FieldLabel>
         <Popover>
           <PopoverTrigger asChild>
             <button

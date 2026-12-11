@@ -12,8 +12,10 @@ import { timezonePatch } from '../utils/timestampParts';
 import { TimezonePicker } from './TimezonePicker';
 
 import type { FileMultiline, ImportFile } from '../types';
+import type { MultilinePreset } from '../utils/multilinePresets';
 
 import { Switch } from '@/components/ui/switch';
+import { useT } from '@/lib/i18n';
 import { useImportStore } from '@/stores/useImportStore';
 
 interface OptionsTabProps {
@@ -25,6 +27,15 @@ interface OptionsTabProps {
 
 // Typing a header regex re-parses the preview per keystroke otherwise.
 const REGEX_REPARSE_MS = 400;
+
+// Preset chips translate at render time; MULTILINE_PRESETS keeps only ids.
+const MULTILINE_PRESET_LABEL_KEYS: Record<MultilinePreset, string> = {
+  off: 'import.multilineOff',
+  indent: 'import.multilineIndent',
+  iso8601: 'import.multilineIso8601',
+  syslog: 'import.multilineSyslog',
+  regex: 'import.multilineRegex',
+};
 
 const Group: FC<{
   title: string;
@@ -53,6 +64,7 @@ const Group: FC<{
 export const OptionsTab: FC<OptionsTabProps> = ({ file, fileCount, onReparse }) => {
   const updateFileSessionOptions = useImportStore((s) => s.updateFileSessionOptions);
   const patchOverride = useImportStore((s) => s.patchFileTimestampOverride);
+  const t = useT();
 
   const [tzOpen, setTzOpen] = useState(false);
   const [appliedAll, setAppliedAll] = useState(false);
@@ -93,26 +105,26 @@ export const OptionsTab: FC<OptionsTabProps> = ({ file, fileCount, onReparse }) 
   return (
     <div className="ls-rise">
       <Group
-        title="Smart decoder"
-        description="Auto-detect JSON/CSV inside log lines"
+        title={t('import.smartDecoder')}
+        description={t('import.smartDecoderDesc')}
         control={
           <Switch
             className="ls-imp-switch"
             checked={file.sessionOptions.smartDecoder}
             onCheckedChange={(v) => updateFileSessionOptions(file.id, { smartDecoder: v })}
-            aria-label="Smart decoder"
+            aria-label={t('import.smartDecoder')}
           />
         }
       />
 
-      <Group title="Force timezone" description="Override the timezone from auto-detection">
+      <Group title={t('import.forceTimezone')} description={t('import.forceTimezoneDesc')}>
         <button
           type="button"
           className="ls-imp-select"
           onClick={() => setTzOpen((v) => !v)}
           aria-expanded={tzOpen}
         >
-          <span className="truncate">{forcedTz ?? 'Auto (from detection)'}</span>
+          <span className="truncate">{forcedTz ?? t('import.autoFromDetection')}</span>
           <ChevronDown size={13} style={{ color: 'var(--ls-text-3)', flexShrink: 0 }} />
         </button>
         {tzOpen && (
@@ -122,7 +134,7 @@ export const OptionsTab: FC<OptionsTabProps> = ({ file, fileCount, onReparse }) 
         )}
       </Group>
 
-      <Group title="Multiline records" description="Join continuation lines to the record above">
+      <Group title={t('import.multilineRecords')} description={t('import.multilineRecordsDesc')}>
         <div className="flex flex-wrap" style={{ gap: 6 }}>
           {MULTILINE_PRESETS.map((p) => (
             <button
@@ -135,7 +147,7 @@ export const OptionsTab: FC<OptionsTabProps> = ({ file, fileCount, onReparse }) 
                 }
               }}
             >
-              {p.label}
+              {t(MULTILINE_PRESET_LABEL_KEYS[p.id])}
             </button>
           ))}
         </div>
@@ -143,15 +155,15 @@ export const OptionsTab: FC<OptionsTabProps> = ({ file, fileCount, onReparse }) 
           <input
             className="ls-imp-input ls-imp-input--mono ls-rise"
             style={{ marginTop: 8 }}
-            placeholder={String.raw`e.g. ^\s+|^\d{4}-`}
+            placeholder={t('import.multilineRegexPlaceholder')}
             value={multiline.headerPattern}
             onChange={(e) => setMultiline({ ...multiline, headerPattern: e.target.value }, true)}
-            aria-label="New-record regex"
+            aria-label={t('import.newRecordRegexAria')}
           />
         )}
         {preset !== 'off' && (
           <div style={{ marginTop: 6, fontSize: 11, color: 'var(--ls-text-3)' }}>
-            Applies to this file only; the preview re-parses with the new folding.
+            {t('import.multilineNote')}
           </div>
         )}
       </Group>
@@ -159,7 +171,7 @@ export const OptionsTab: FC<OptionsTabProps> = ({ file, fileCount, onReparse }) 
       {fileCount > 1 &&
         (appliedAll ? (
           <span style={{ fontSize: 12, color: 'var(--ls-ok)' }}>
-            ✓ Applied to all {fileCount} files
+            {t('import.appliedAllFiles', { count: fileCount })}
           </span>
         ) : (
           <button
@@ -181,9 +193,9 @@ export const OptionsTab: FC<OptionsTabProps> = ({ file, fileCount, onReparse }) 
                 });
               setAppliedAll(true);
             }}
-            title="Smart decoder and timezone; multiline folding stays per file"
+            title={t('import.applyDecoderTzTitle')}
           >
-            Apply decoder &amp; timezone to all files →
+            {t('import.applyDecoderTz')}
           </button>
         ))}
     </div>

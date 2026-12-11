@@ -10,6 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
+import { useT } from '@/lib/i18n';
 import { useColorRuleStore } from '@/stores/useColorRuleStore';
 import { useSavedQueryDraftStore } from '@/stores/useSavedQueryDraftStore';
 import { useSearchQueryParamsStore } from '@/stores/useSearchQueryParams';
@@ -34,6 +35,7 @@ export const WorkspaceMenu = () => {
   const colorRules = useColorRuleStore((state) => state.colorRules);
   const savedQueries = useSavedQueryDraftStore((state) => state.savedQueries);
   const { toast } = useToast();
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -47,16 +49,16 @@ export const WorkspaceMenu = () => {
 
   useEffect(() => {
     if (!error) return;
-    toast({ title: 'Workspace error', description: error, variant: 'destructive' });
+    toast({ title: t('header.workspaceError'), description: error, variant: 'destructive' });
     clearError();
-  }, [error, toast, clearError]);
+  }, [error, toast, clearError, t]);
 
   const activeWorkspace = useMemo(
     () => workspaces.find((workspace) => workspace.id === activeWorkspaceId),
     [workspaces, activeWorkspaceId]
   );
   const dirty = isWorkspaceDirty(activeWorkspace, search, colorRules, savedQueries);
-  const triggerLabel = activeWorkspace?.name || 'Workspace';
+  const triggerLabel = activeWorkspace?.name || t('header.workspace');
   const filteredWorkspaces = useMemo(() => {
     const filter = workspaceFilter.trim().toLowerCase();
     if (!filter) return workspaces;
@@ -76,14 +78,14 @@ export const WorkspaceMenu = () => {
 
   const handleSaveNew = async () => {
     if (!name.trim()) {
-      toast({ title: 'Name required', variant: 'destructive' });
+      toast({ title: t('header.nameRequired'), variant: 'destructive' });
       return;
     }
     try {
       const saved = await saveCurrentWorkspace(name, description);
       setName('');
       setDescription('');
-      toast({ title: `Saved ${saved.name}` });
+      toast({ title: t('header.savedWithName', { name: saved.name }) });
     } catch {
       // useWorkspaceStore surfaces the error toast via error state.
     }
@@ -93,7 +95,7 @@ export const WorkspaceMenu = () => {
     if (!activeWorkspace) return;
     try {
       const saved = await updateActiveWorkspace();
-      toast({ title: `Updated ${saved.name}` });
+      toast({ title: t('header.updatedWithName', { name: saved.name }) });
     } catch {
       // handled via error state
     }
@@ -104,7 +106,7 @@ export const WorkspaceMenu = () => {
     try {
       const workspace = await loadWorkspace(id);
       setOpen(false);
-      toast({ title: `Loaded ${workspace.name}` });
+      toast({ title: t('header.loadedWithName', { name: workspace.name }) });
     } catch {
       // handled via error state
     }
@@ -112,10 +114,16 @@ export const WorkspaceMenu = () => {
 
   const handleDelete = async (id?: string, workspaceName?: string) => {
     if (!id) return;
-    if (!window.confirm(`Delete "${workspaceName || 'workspace'}"?`)) return;
+    if (
+      !window.confirm(
+        t('header.deleteWorkspaceConfirm', { name: workspaceName || t('header.workspaceGeneric') })
+      )
+    ) {
+      return;
+    }
     try {
       await deleteWorkspace(id);
-      toast({ title: 'Workspace deleted' });
+      toast({ title: t('header.workspaceDeleted') });
     } catch {
       // handled via error state
     }
@@ -125,7 +133,7 @@ export const WorkspaceMenu = () => {
     if (!id) return;
     try {
       const workspace = await duplicateWorkspace(id);
-      toast({ title: `Duplicated ${workspace.name}` });
+      toast({ title: t('header.duplicatedWithName', { name: workspace.name }) });
     } catch {
       // handled via error state
     }
@@ -145,14 +153,16 @@ export const WorkspaceMenu = () => {
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label="Workspace menu"
+          aria-label={t('header.workspaceMenu')}
           className="inline-flex h-6 max-w-[240px] items-center gap-1.5 rounded-[5px] border px-2 text-xs font-medium transition-colors"
           style={{
             background: open ? 'var(--ls-bg-2)' : 'transparent',
             borderColor: open ? 'var(--ls-border)' : 'transparent',
             color: dirty ? 'var(--ls-warn)' : 'var(--ls-text-2)',
           }}
-          title={dirty ? `${triggerLabel} has unsaved changes` : triggerLabel}
+          title={
+            dirty ? t('header.workspaceHasUnsavedChanges', { name: triggerLabel }) : triggerLabel
+          }
           onMouseEnter={(event) => {
             event.currentTarget.style.background = 'var(--ls-bg-2)';
             event.currentTarget.style.borderColor = 'var(--ls-border)';
@@ -195,7 +205,7 @@ export const WorkspaceMenu = () => {
             </div>
             <div className="min-w-0">
               <div className="truncate text-sm font-semibold" style={{ color: 'var(--ls-text)' }}>
-                {activeWorkspace?.name || 'Workspaces'}
+                {activeWorkspace?.name || t('header.workspaces')}
               </div>
               <div
                 className="mt-0.5 inline-flex h-5 items-center rounded px-1.5 text-[10px] font-semibold uppercase"
@@ -217,7 +227,11 @@ export const WorkspaceMenu = () => {
                     : 'var(--ls-text-3)',
                 }}
               >
-                {activeWorkspace ? (dirty ? 'Unsaved' : 'Saved') : 'No active workspace'}
+                {activeWorkspace
+                  ? dirty
+                    ? t('header.unsaved')
+                    : t('header.saved')
+                  : t('header.noActiveWorkspace')}
               </div>
             </div>
           </div>
@@ -240,7 +254,7 @@ export const WorkspaceMenu = () => {
             ) : (
               <Save className="h-3.5 w-3.5" />
             )}
-            Update
+            {t('header.update')}
           </Button>
         </div>
 
@@ -253,16 +267,16 @@ export const WorkspaceMenu = () => {
           }}
         >
           <div className="flex items-center justify-between">
-            <span className="ls-meta-label">Save Current View</span>
+            <span className="ls-meta-label">{t('header.saveCurrentView')}</span>
             <span className="text-[11px]" style={{ color: 'var(--ls-text-3)' }}>
-              {search.selectedColumns.length.toLocaleString()} columns
+              {t('header.columns', { count: search.selectedColumns.length.toLocaleString() })}
             </span>
           </div>
           <div className="grid grid-cols-[1fr_auto] gap-2">
             <Input
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="Workspace name"
+              placeholder={t('header.workspaceNamePlaceholder')}
               className="h-8 text-xs"
               style={{
                 background: 'var(--ls-panel)',
@@ -289,13 +303,13 @@ export const WorkspaceMenu = () => {
               ) : (
                 <Save className="h-3.5 w-3.5" />
               )}
-              Save as
+              {t('header.saveAs')}
             </Button>
           </div>
           <Textarea
             value={description}
             onChange={(event) => setDescription(event.target.value)}
-            placeholder="Description"
+            placeholder={t('header.descriptionPlaceholder')}
             className="min-h-[56px] resize-none text-xs"
             style={{
               background: 'var(--ls-panel)',
@@ -307,7 +321,7 @@ export const WorkspaceMenu = () => {
 
         <div className="px-3 py-2.5" style={{ borderBottom: '1px solid var(--ls-border)' }}>
           <div className="mb-2 flex items-center justify-between">
-            <span className="ls-meta-label">Saved Workspaces</span>
+            <span className="ls-meta-label">{t('header.savedWorkspaces')}</span>
             <span className="ls-chip ls-chip-neutral">{workspaces.length.toLocaleString()}</span>
           </div>
           <div className="relative">
@@ -318,7 +332,7 @@ export const WorkspaceMenu = () => {
             <Input
               value={workspaceFilter}
               onChange={(event) => setWorkspaceFilter(event.target.value)}
-              placeholder="Filter workspaces"
+              placeholder={t('header.filterWorkspacesPlaceholder')}
               className="h-8 pl-8 text-xs"
               style={{
                 background: 'var(--ls-bg-1)',
@@ -332,9 +346,9 @@ export const WorkspaceMenu = () => {
         <ScrollArea className="max-h-[310px]">
           <div className="p-2">
             {workspaces.length === 0 ? (
-              <EmptyState>No saved workspaces</EmptyState>
+              <EmptyState>{t('header.noSavedWorkspaces')}</EmptyState>
             ) : filteredWorkspaces.length === 0 ? (
-              <EmptyState>No matching workspaces</EmptyState>
+              <EmptyState>{t('header.noMatchingWorkspaces')}</EmptyState>
             ) : (
               <div className="space-y-1">
                 {filteredWorkspaces.map((workspace) => {
@@ -375,7 +389,8 @@ const WorkspaceRow = ({
   onDuplicate: () => void;
   onDelete: () => void;
 }) => {
-  const queryLabel = workspace.query?.trim() || 'Empty query';
+  const t = useT();
+  const queryLabel = workspace.query?.trim() || t('header.emptyQuery');
   const sourceCount = (workspace.sources ?? []).length;
 
   return (
@@ -429,19 +444,23 @@ const WorkspaceRow = ({
         <div className="mt-1 flex min-w-0 items-center gap-1.5 pl-8">
           <span className="ls-chip ls-chip-neutral max-w-[210px] truncate">{queryLabel}</span>
           <span className="text-[11px]" style={{ color: 'var(--ls-text-4)' }}>
-            {sourceCount.toLocaleString()} {sourceCount === 1 ? 'source' : 'sources'}
+            {sourceCount.toLocaleString()}{' '}
+            {sourceCount === 1 ? t('header.workspaceSource') : t('header.workspaceSources')}
           </span>
         </div>
       </button>
 
       <div className="flex items-center gap-0.5">
-        <IconButton title={workspace.favorite ? 'Unfavorite' : 'Favorite'} onClick={onFavorite}>
+        <IconButton
+          title={workspace.favorite ? t('header.unfavorite') : t('header.favorite')}
+          onClick={onFavorite}
+        >
           <Star className={`h-3.5 w-3.5 ${workspace.favorite ? 'fill-current' : ''}`} />
         </IconButton>
-        <IconButton title="Duplicate" onClick={onDuplicate}>
+        <IconButton title={t('header.duplicate')} onClick={onDuplicate}>
           <Copy className="h-3.5 w-3.5" />
         </IconButton>
-        <IconButton title="Delete" onClick={onDelete} tone="danger">
+        <IconButton title={t('header.delete')} onClick={onDelete} tone="danger">
           <Trash2 className="h-3.5 w-3.5" />
         </IconButton>
       </div>

@@ -19,6 +19,7 @@ import { extractFields } from '@/components/Import/utils/patternUtils';
 import { useToast } from '@/components/ui/use-toast';
 import { getGrokPatterns } from '@/lib/api-client';
 import { ErrorBoundary } from '@/lib/error-boundary';
+import { useT } from '@/lib/i18n';
 import { isNativeShell } from '@/lib/native';
 import { DEFAULT_PATTERN, useImportStore } from '@/stores/useImportStore';
 
@@ -31,6 +32,7 @@ type Phase = 'edit' | 'complete';
  */
 const Import: FC = () => {
   const { toast } = useToast();
+  const t = useT();
   const navigate = useNavigate();
   const fileService = useFileSelectionService();
   const { handleMultiFileUpload, cancelUpload } = useUpload();
@@ -76,8 +78,8 @@ const Import: FC = () => {
       .catch((err) => {
         console.error('Failed to fetch patterns:', err);
         toast({
-          title: 'Warning',
-          description: 'Failed to load patterns from server. Using default patterns instead.',
+          title: t('import.warningTitle'),
+          description: t('import.loadPatternsFailed'),
           variant: 'destructive',
         });
       });
@@ -105,8 +107,8 @@ const Import: FC = () => {
     const staged = useImportStore.getState().files;
     if (staged.length === 0) {
       toast({
-        title: 'Nothing to import',
-        description: 'Please add at least one file.',
+        title: t('import.nothingToImport'),
+        description: t('import.addOneFile'),
         variant: 'destructive',
       });
       return;
@@ -118,7 +120,10 @@ const Import: FC = () => {
       const failedCount = updated.filter((f) => f.uploadStatus === 'failed').length;
 
       if (cancelled && successCount === 0) {
-        toast({ title: 'Import cancelled', description: 'No files were imported.' });
+        toast({
+          title: t('import.importCancelled'),
+          description: t('import.noFilesImported'),
+        });
         // Back to the staged list: nothing was written, so the user can
         // adjust and retry without re-adding files.
         updated.forEach((f) =>
@@ -130,37 +135,40 @@ const Import: FC = () => {
       }
       if (successCount > 0) {
         toast({
-          title: failedCount === 0 ? 'Import successful' : 'Import complete',
+          title: failedCount === 0 ? t('import.importSuccessful') : t('import.importComplete'),
           description:
             failedCount === 0
-              ? `All ${successCount} file${successCount === 1 ? '' : 's'} imported successfully.`
-              : `${successCount} imported, ${failedCount} failed.`,
+              ? t('import.allImported', {
+                  count: successCount,
+                  unit: successCount === 1 ? 'file' : 'files',
+                })
+              : t('import.partialImported', { success: successCount, failed: failedCount }),
           variant: failedCount === 0 ? 'default' : 'destructive',
         });
       } else {
         toast({
-          title: 'Import failed',
-          description: 'All files failed to import.',
+          title: t('import.importFailed'),
+          description: t('import.allFailed'),
           variant: 'destructive',
         });
       }
       setPhase('complete');
     } catch (err) {
       toast({
-        title: 'Import failed',
-        description: err instanceof Error ? err.message : 'Failed to import files',
+        title: t('import.importFailed'),
+        description: err instanceof Error ? err.message : t('import.importFailedGeneric'),
         variant: 'destructive',
       });
     }
-  }, [fileService, handleMultiFileUpload, toast]);
+  }, [fileService, handleMultiFileUpload, t, toast]);
 
   const handleImport = useCallback(async () => {
     const staged = useImportStore.getState().files;
     const missing = staged.find((f) => !f.selectedPattern);
     if (missing) {
       toast({
-        title: 'Pattern required',
-        description: `Please select a pattern for "${missing.fileName}".`,
+        title: t('import.patternRequired'),
+        description: t('import.selectPatternFor', { name: missing.fileName }),
         variant: 'destructive',
       });
       return;
@@ -188,7 +196,7 @@ const Import: FC = () => {
       }
     }
     await proceedWithImport();
-  }, [proceedWithImport, saveDialogShown, toast]);
+  }, [proceedWithImport, saveDialogShown, t, toast]);
 
   const leave = useCallback(() => {
     reset();
@@ -264,11 +272,11 @@ const Import: FC = () => {
   }
 
   return (
-    <ErrorBoundary fallback={<div>Error loading import page</div>}>
+    <ErrorBoundary fallback={<div>{t('import.errorLoadingPage')}</div>}>
       <ImportLayout
         fileCount={files.length}
         onLeave={leave}
-        leaveLabel={hasFiles && phase === 'edit' ? 'Cancel' : 'Back to home'}
+        leaveLabel={hasFiles && phase === 'edit' ? t('common.cancel') : t('import.backHome')}
         leaveDisabled={isUploading}
         actions={
           hasFiles && phase === 'edit' && !isUploading ? (

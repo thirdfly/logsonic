@@ -5,6 +5,8 @@ import { formatSize } from './utils/importGate';
 import type { ImportFile } from './types';
 import type { ImportGate } from './utils/importGate';
 
+import { useT } from '@/lib/i18n';
+
 interface ImportActionProps {
   files: ImportFile[];
   gate: ImportGate;
@@ -17,9 +19,10 @@ interface ImportActionProps {
  * or, while the gate is closed, the reason the button is disabled.
  */
 export const ImportAction: FC<ImportActionProps> = ({ files, gate, onImport }) => {
+  const t = useT();
   const lines = files.reduce((s, f) => s + (f.approxLines || 0), 0);
   const bytes = files.reduce((s, f) => s + (f.fileSize || 0), 0);
-  const summary = `${lines > 0 ? `~${lines.toLocaleString()} lines` : 'reading…'}${
+  const summary = `${lines > 0 ? t('import.approxLines', { count: lines.toLocaleString() }) : t('import.reading')}${
     bytes > 0 ? ` · ${formatSize(bytes)}` : ''
   }`;
   return (
@@ -38,7 +41,10 @@ export const ImportAction: FC<ImportActionProps> = ({ files, gate, onImport }) =
         onClick={onImport}
         title={gate.reason ?? undefined}
       >
-        Import {files.length} file{files.length === 1 ? '' : 's'}
+        {t('import.importFiles', {
+          count: files.length,
+          unit: files.length === 1 ? 'file' : 'files',
+        })}
       </button>
     </div>
   );

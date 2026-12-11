@@ -6,6 +6,9 @@ import { useSearchQueryParamsStore } from "@/stores/useSearchQueryParams";
 import { useSystemInfoStore } from "@/stores/useSystemInfoStore";
 import { CheckSquare2, Database, Eye, FilterX, ListFilter, Loader2, Square } from "lucide-react";
 import { useEffect, useRef } from "react";
+
+import { useT } from "@/lib/i18n";
+
 import { VerticalTab } from "./Sidebar/CollapsiblePanel";
 import { ColorRulesPanel } from "./Sidebar/ColorRulesPanel";
 import { FieldsPanel } from "./Sidebar/FieldsPanel";
@@ -20,6 +23,7 @@ const sameSources = (a: string[], b: string[]) =>
 export const SidebarPanel = () => {
   const { systemInfo, refreshSystemInfo, isLoading, error } = useSystemInfoStore();
   const { sources, sourcesInitialized, setSources, setSourcesInitialized } = useSearchQueryParamsStore();
+  const t = useT();
   const initializedSourcesRef = useRef(false);
   const previousSourceNamesRef = useRef<string[]>([]);
 
@@ -84,19 +88,19 @@ export const SidebarPanel = () => {
       {isLoading ? (
         <div className="flex items-center justify-center py-6">
           <Loader2 className="h-4 w-4 animate-spin mr-2 text-slate-400" />
-          <span className="text-sm text-slate-500">Loading sources...</span>
+          <span className="text-sm text-slate-500">{t('home.loadingSources')}</span>
         </div>
       ) : error ? (
         <div className="text-xs text-destructive py-2 px-1">
-          Failed to load sources: {error}
+          {t('home.loadSourcesFailed', { error })}
         </div>
       ) : !allSourceNames.length ? (
         <div className="flex flex-col items-center justify-center py-8 text-center">
           <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center mb-2">
             <FilterX className="h-4 w-4 text-slate-400" />
           </div>
-          <p className="text-xs text-slate-500">No sources available</p>
-          <p className="text-[10px] text-slate-400 mt-0.5">Import logs to see sources</p>
+          <p className="text-xs text-slate-500">{t('home.noSourcesAvailable')}</p>
+          <p className="text-[10px] text-slate-400 mt-0.5">{t('home.importToSeeSources')}</p>
         </div>
       ) : (
         <>
@@ -109,7 +113,7 @@ export const SidebarPanel = () => {
               className="flex items-center gap-1.5 text-xs transition-colors"
               style={{ color: allSelected ? 'var(--ls-accent-text)' : 'var(--ls-text-2)' }}
               onClick={handleSelectAll}
-              title={allSelected ? "Deselect all" : "Select all"}
+              title={allSelected ? t('home.deselectAllTitle') : t('home.selectAllTitle')}
             >
               {allSelected ? (
                 <CheckSquare2 className="h-3.5 w-3.5" style={{ color: 'var(--ls-accent)' }} />
@@ -119,11 +123,11 @@ export const SidebarPanel = () => {
                 <Square className="h-3.5 w-3.5" style={{ color: 'var(--ls-text-3)' }} />
               )}
               <span className="font-medium">
-                {allSelected ? "Deselect All" : "Select All"}
+                {allSelected ? t('home.deselectAll') : t('home.selectAll')}
               </span>
             </button>
             <span style={{ fontSize: 10, color: 'var(--ls-text-3)' }}>
-              {sources.length}/{allSourceNames.length} selected
+              {t('home.selectedCount', { n: sources.length, total: allSourceNames.length })}
             </span>
           </div>
 
@@ -183,7 +187,9 @@ export const SidebarPanel = () => {
   const filterContent = (
     <div className="pt-1">
       <div className="mb-3">
-        <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Filter by Source</p>
+        <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">
+          {t('home.filterBySource')}
+        </p>
         {renderSourcePanel()}
       </div>
     </div>
@@ -201,7 +207,7 @@ export const SidebarPanel = () => {
           className="flex-1 text-[12px] font-semibold tracking-tight"
           style={{ color: 'var(--ls-text)' }}
         >
-          Row coloring
+          {t('home.rowColoring')}
         </span>
       </div>
       <ColorRulesPanel />
@@ -214,25 +220,25 @@ export const SidebarPanel = () => {
     {
       id: 'filter',
       icon: <FilterX className="h-4 w-4" />,
-      label: 'Filter',
+      label: t('home.tabFilter'),
       content: filterContent
     },
     {
       id: 'fields',
       icon: <ListFilter className="h-4 w-4" />,
-      label: 'Fields',
+      label: t('home.tabFields'),
       content: <FieldsPanel />
     },
     {
       id: 'sources',
       icon: <Database className="h-4 w-4" />,
-      label: 'Sources',
+      label: t('home.tabSources'),
       content: <SourcesPanel />,
     },
     {
       id: 'styling',
       icon: <Eye className="h-4 w-4" />,
-      label: 'Logs',
+      label: t('home.tabLogs'),
       content: stylingContent
     }
   ];

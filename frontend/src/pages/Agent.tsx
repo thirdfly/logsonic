@@ -11,36 +11,17 @@ import { downloadSession } from '@/lib/agent-export';
 import { isRunning, startRun, stopRun, useAgentRun } from '@/lib/agent-run';
 import { fetchAgentStatus, type AgentStatus } from '@/lib/agent-stream';
 import { plural } from '@/lib/agent-turns';
+import { translate, useT } from '@/lib/i18n';
+import { useLocaleStore } from '@/lib/i18n/useLocaleStore';
 import { newId, useActiveSession, useAgentStore } from '@/stores/useAgentStore';
 import { useSourcesStore } from '@/stores/useSourcesStore';
 import { useSystemInfoStore } from '@/stores/useSystemInfoStore';
 import './Agent.css';
 
-function proxyEndpointNote(proxyUrl?: string): string {
-  if (proxyUrl) {
-    try {
-      const parsed = new URL(proxyUrl);
-      const host = parsed.hostname.toLowerCase();
-      if (
-        host &&
-        host !== 'localhost' &&
-        host !== '127.0.0.1' &&
-        host !== '::1' &&
-        host !== '[::1]'
-      ) {
-        return `Log excerpts the agent reads are sent to the configured model endpoint (${parsed.host}).`;
-      }
-    } catch {
-      // Keep default copy when proxyUrl is not a valid URL.
-    }
-  }
-  return 'Log excerpts the agent reads are sent to the model behind your local endpoint.';
-}
-
 const STARTERS: Record<string, string> = {
-  errors: 'What errors stand out, and when did they start?',
-  spike: 'Find the biggest spike and explain what caused it.',
-  compare: 'Compare the last hour with the hour before it.',
+  errors: 'agent.starterErrors',
+  spike: 'agent.starterSpike',
+  compare: 'agent.starterCompare',
 };
 
 /** Indexed sources with row counts and, when the sources panel loaded them, time spans. */
@@ -83,7 +64,11 @@ function useAgentStatus(pending: boolean) {
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
-          setStatusError(error instanceof Error ? error.message : 'Status request failed.');
+          setStatusError(
+            error instanceof Error
+              ? error.message
+              : translate(useLocaleStore.getState().locale, 'agent.statusRequestFailed')
+          );
         }
       });
     return () => controller.abort();
@@ -111,6 +96,7 @@ export default function Agent({
   onClose?: () => void;
   onDataChanged?: () => void;
 }) {
+  const t = useT();
   const session = useActiveSession();
   const sessions = useAgentStore((state) => state.sessions);
   const activeId = useAgentStore((state) => state.activeId);
@@ -147,14 +133,14 @@ export default function Agent({
     if (wasPending.current && !lastPending && lastTurn) {
       setAnnounce(
         lastTurn.answer
-          ? 'Answer ready.'
+          ? t('agent.announceReady')
           : lastTurn.stopped
-            ? 'Stopped.'
-            : `The agent could not finish: ${lastTurn.error ?? ''}`
+            ? t('agent.stopped')
+            : t('agent.announceFailed', { error: lastTurn.error ?? '' })
       );
     }
     wasPending.current = lastPending;
-  }, [lastPending, lastTurn]);
+  }, [lastPending, lastTurn, t]);
 
   // Follow new content unless the reader scrolled up. Runs only when content changes.
   const lastItem = lastTurn?.items[lastTurn.items.length - 1];
@@ -272,12 +258,12 @@ export default function Agent({
         setShowHistory(false);
       }
     } else if (id === 'import') {
-      setDraft('Import logs from ');
+      setDraft(t('agent.importPrefill'));
       focusInput();
     } else if (id === 'export') {
       if (session) downloadSession(session);
     } else if (STARTERS[id]) {
-      send(STARTERS[id]);
+      send(t(STARTERS[id]));
     }
   };
 
@@ -296,27 +282,54 @@ export default function Agent({
     }
   };
 
+  const proxyEndpointNote = (proxyUrl?: string): string => {
+    if (proxyUrl) {
+      try {
+        const parsed = new URL(proxyUrl);
+        const host = parsed.hostname.toLowerCase();
+        if (
+          host &&
+          host !== 'localhost' &&
+          host !== '127.0.0.1' &&
+          host !== '::1' &&
+          host !== '[::1]'
+        ) {
+          return t('agent.endpointNoteRemote', { host: parsed.host });
+        }
+      } catch {
+        // Keep default copy when proxyUrl is not a valid URL.
+      }
+    }
+    return t('agent.endpointNoteLocal');
+  };
+
   const statusText = statusError
-    ? 'Status unavailable'
+    ? t('agent.statusUnavailable')
     : !status
-      ? 'Connecting'
+      ? t('agent.connecting')
       : unavailable
-        ? 'Unavailable'
-        : status.model || 'Ready';
+        ? t('agent.unavailable')
+        : status.model || t('agent.ready');
   const mcp = status?.mcp;
   const mcpText = mcp && mcp.tools > 0 ? ` · ${plural(mcp.tools, 'external tool')}` : '';
   const statusTitle = [
     status?.provider && status.model ? `${status.model} (${status.provider})` : '',
-    status?.context_window ? `Context window ${status.context_window.toLocaleString()} tokens` : '',
+    status?.context_window
+      ? t('agent.statusContext', { count: status.context_window.toLocaleString() })
+      : '',
     mcp
-      ? `External MCP servers: ${mcp.connected} of ${mcp.servers} connected, from ${mcp.config}`
+      ? t('agent.statusMcp', {
+          connected: mcp.connected,
+          total: mcp.servers,
+          config: mcp.config,
+        })
       : '',
   ]
     .filter(Boolean)
     .join('\n');
   const downReason = statusError
-    ? `Cannot reach the agent: ${statusError}`
-    : status?.reason || status?.error || 'The agent is not configured on this server.';
+    ? t('agent.cannotReach', { error: statusError })
+    : status?.reason || status?.error || t('agent.notConfigured');
   const openSettings = () => navigate('/settings/agent');
   const showSetupInEmpty =
     !showHistory && turns.length === 0 && (unavailable || Boolean(statusError));
@@ -326,7 +339,9 @@ export default function Agent({
     <section className="ls-agent" aria-label="Agent" onKeyDown={onDockKeyDown}>
       <header className="ls-agent-head">
         <div className="ls-agent-head-title">
-          <strong>{showHistory ? 'Investigations' : session?.title || 'New investigation'}</strong>
+          <strong>
+            {showHistory ? t('agent.investigations') : session?.title || t('agent.newInvestigation')}
+          </strong>
           <span
             className={`ls-agent-status${unavailable || statusError ? ' is-down' : status ? ' is-up' : ''}`}
             role="status"
@@ -339,17 +354,17 @@ export default function Agent({
         <div className="ls-agent-head-actions">
           <button
             type="button"
-            aria-label="Past investigations"
+            aria-label={t('agent.pastInvestigations')}
             aria-pressed={showHistory}
-            title="Past investigations"
+            title={t('agent.pastInvestigations')}
             onClick={() => setShowHistory((value) => !value)}
           >
             <History size={15} />
           </button>
           <button
             type="button"
-            aria-label="New investigation"
-            title="New investigation"
+            aria-label={t('agent.newInvestigation')}
+            title={t('agent.newInvestigation')}
             disabled={pending || runningRequest}
             onClick={() => {
               newSession();
@@ -361,14 +376,19 @@ export default function Agent({
           </button>
           <button
             type="button"
-            aria-label="Agent settings"
-            title="Model and MCP servers"
+            aria-label={t('agent.agentSettings')}
+            title={t('agent.modelAndMcp')}
             onClick={openSettings}
           >
             <Settings size={15} />
           </button>
           {onClose && (
-            <button type="button" aria-label="Close agent" title="Close (⌘J)" onClick={onClose}>
+            <button
+              type="button"
+              aria-label={t('agent.closeAgent')}
+              title={t('agent.closeShortcut')}
+              onClick={onClose}
+            >
               <X size={16} />
             </button>
           )}
@@ -426,9 +446,9 @@ export default function Agent({
         {approval && !approvalHere && <ApprovalCard approval={approval} />}
         {activeId && approvedInvestigations[activeId] && (
           <div className="ls-agent-grant" role="status">
-            <span>All tools approved for this investigation</span>
+            <span>{t('agent.allToolsApproved')}</span>
             <button type="button" onClick={requireApprovals}>
-              Require approvals
+              {t('agent.requireApprovals')}
             </button>
           </div>
         )}
@@ -436,13 +456,13 @@ export default function Agent({
           <div className="ls-agent-unavailable" role="alert">
             {downReason}{' '}
             <button type="button" className="ls-agent-settings-link" onClick={openSettings}>
-              Open agent settings
+              {t('agent.openAgentSettings')}
             </button>
           </div>
         )}
         {editing && (
           <div className="ls-agent-editing">
-            <span>Editing your last question. Sending replaces its answer.</span>
+            <span>{t('agent.editingNotice')}</span>
             <button
               type="button"
               onClick={() => {
@@ -450,7 +470,7 @@ export default function Agent({
                 setDraft('');
               }}
             >
-              Cancel
+              {t('common.cancel')}
             </button>
           </div>
         )}
@@ -464,10 +484,10 @@ export default function Agent({
           disabled={unavailable}
           placeholder={
             approval
-              ? 'Waiting for your decision'
+              ? t('agent.placeholderApproval')
               : turns.length
-                ? 'Ask a follow-up'
-                : 'Ask a question or name a log source'
+                ? t('agent.placeholderFollowUp')
+                : t('agent.placeholderFirst')
           }
           sources={sourceNames}
           inputRef={input}

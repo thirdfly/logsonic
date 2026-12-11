@@ -8,9 +8,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Check, Copy, X } from "lucide-react";
 import React, { useState } from "react";
 
+import { useT } from "@/lib/i18n";
+
 // Helper component for code examples with copy button
 function CodeExample({ content }: { content: string }) {
   const [copied, setCopied] = useState(false);
+  const t = useT();
 
   const copyToClipboard = () => {
     navigator.clipboard.writeText(content.replace(/<br \/>/g, "\n"));
@@ -28,7 +31,7 @@ function CodeExample({ content }: { content: string }) {
           size="icon" 
           className="h-6 w-6 bg-white hover:bg-gray-50 rounded-md shadow-sm border border-gray-200" 
           onClick={copyToClipboard}
-          title="Copy to clipboard"
+          title={t("home.copyToClipboard")}
         >
           {copied ? <Check size={14} className="text-green-600" /> : <Copy size={14} />}
         </Button>
@@ -40,6 +43,7 @@ function CodeExample({ content }: { content: string }) {
 
 export function QueryHelperPopover({ trigger }: { trigger: React.ReactNode }) {
   const [open, setOpen] = useState(false);
+  const t = useT();
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -53,9 +57,11 @@ export function QueryHelperPopover({ trigger }: { trigger: React.ReactNode }) {
         <div className="p-6 border-b bg-gradient-to-r from-blue-50 to-white">
           <div className="flex justify-between items-start">
             <div className="space-y-1">
-              <h2 className="text-xl font-semibold text-gray-900">Query Syntax</h2>
+              <h2 className="text-xl font-semibold text-gray-900">{t("home.querySyntaxTitle")}</h2>
               <p className="text-sm text-gray-600">
-                Build powerful search queries using <a href="https://blevesearch.com/docs/Query-String-Query/" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline font-medium">Bleve Query documentation</a>
+                {t("home.querySyntaxIntroPrefix")}{" "}
+                <a href="https://blevesearch.com/docs/Query-String-Query/" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline font-medium">{t("home.bleveDocsLink")}</a>
+                {t("home.querySyntaxIntroSuffix")}
               </p>
             </div>
             <Button 
@@ -71,34 +77,34 @@ export function QueryHelperPopover({ trigger }: { trigger: React.ReactNode }) {
 
         <Tabs defaultValue="basics" className="w-full">
           <TabsList className="w-full justify-start px-6 py-3 bg-gray-50/50 border-b">
-            <TabsTrigger value="basics" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">Basics</TabsTrigger>
-            <TabsTrigger value="operators" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">Operators</TabsTrigger>
-            <TabsTrigger value="regex" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">Regex</TabsTrigger>
-            <TabsTrigger value="ranges" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">Ranges</TabsTrigger>
-            <TabsTrigger value="advanced" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">Advanced</TabsTrigger>
+            <TabsTrigger value="basics" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">{t("home.tabBasics")}</TabsTrigger>
+            <TabsTrigger value="operators" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">{t("home.tabOperators")}</TabsTrigger>
+            <TabsTrigger value="regex" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">{t("home.tabRegex")}</TabsTrigger>
+            <TabsTrigger value="ranges" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">{t("home.tabRanges")}</TabsTrigger>
+            <TabsTrigger value="advanced" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">{t("home.tabAdvanced")}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="basics" className="p-6 space-y-6">
             <div className="space-y-3">
-              <h3 className="font-medium text-gray-900">Free Text Search</h3>
+              <h3 className="font-medium text-gray-900">{t("home.freeTextTitle")}</h3>
               <p className="text-sm text-gray-600">
-                Search across any field with free text search.
+                {t("home.freeTextDesc")}
               </p>
               <CodeExample content="Error" />
             </div>
 
             <div className="space-y-3">
-              <h3 className="font-medium text-gray-900">Exact Match</h3>
+              <h3 className="font-medium text-gray-900">{t("home.exactMatchTitle")}</h3>
               <p className="text-sm text-gray-600">
-                Use quotes to search for exact phrases.
+                {t("home.exactMatchDesc")}
               </p>
               <CodeExample content="&quot;connection timeout&quot;" />
             </div>
 
             <div className="space-y-3">
-              <h3 className="font-medium text-gray-900">Field Scoping</h3>
+              <h3 className="font-medium text-gray-900">{t("home.fieldScopingTitle")}</h3>
               <p className="text-sm text-gray-600">
-                Prefix with column name and colon to search only in specific fields.
+                {t("home.fieldScopingDesc")}
               </p>
               <CodeExample content="level:error" />
             </div>
@@ -106,49 +112,49 @@ export function QueryHelperPopover({ trigger }: { trigger: React.ReactNode }) {
 
           <TabsContent value="operators" className="p-6 space-y-6">
             <div className="space-y-3">
-              <h3 className="font-medium text-gray-900">AND Operators</h3>
+              <h3 className="font-medium text-gray-900">{t("home.andTitle")}</h3>
               <p className="text-sm text-gray-600">
-                Prefix with a + sign to logically AND all terms in the query.
+                {t("home.andDesc")}
               </p>
               <CodeExample content="+error +level:error +timeout" />
-              <p className="text-sm text-gray-600">Will only return documents that contain error AND level:error AND timeout.</p>
+              <p className="text-sm text-gray-600">{t("home.andResult")}</p>
             </div>
 
             <div className="space-y-3">
-              <h3 className="font-medium text-gray-900">OR Operators</h3>
+              <h3 className="font-medium text-gray-900">{t("home.orTitle")}</h3>
               <p className="text-sm text-gray-600">
-                By default all terms are ORed together.
+                {t("home.orDesc")}
               </p>
               <CodeExample content="error  level:warning" />
-              <p className="text-sm text-gray-600">Will return documents that contain either error or level:warning.</p>
+              <p className="text-sm text-gray-600">{t("home.orResult")}</p>
             </div>
 
             <div className="space-y-3">
-              <h3 className="font-medium text-gray-900">NOT Operators</h3>
+              <h3 className="font-medium text-gray-900">{t("home.notTitle")}</h3>
               <p className="text-sm text-gray-600">
-                Prefix with a - sign to exclude terms from the query.
+                {t("home.notDesc")}
               </p>
               <CodeExample content="error -network" />
-              <p className="text-sm text-gray-600">Will return documents that contain error but not network.</p>
+              <p className="text-sm text-gray-600">{t("home.notResult")}</p>
             </div>
           </TabsContent>
 
           <TabsContent value="regex" className="p-6 space-y-6">
             <div className="space-y-3">
-              <h3 className="font-medium text-gray-900">Regular Expressions</h3>
+              <h3 className="font-medium text-gray-900">{t("home.regexTitle")}</h3>
               <p className="text-sm text-gray-600">
-                Use forward slashes to enclose regex patterns.
+                {t("home.regexDesc")}
               </p>
               <CodeExample content="/light (beer|wine)/" />
-              <p className="text-sm text-gray-600">Will return documents that contain light followed by either beer or wine.</p>
+              <p className="text-sm text-gray-600">{t("home.regexResult")}</p>
             </div>
           </TabsContent>
 
           <TabsContent value="ranges" className="p-6 space-y-6">
             <div className="space-y-3">
-              <h3 className="font-medium text-gray-900">Numeric Ranges</h3>
+              <h3 className="font-medium text-gray-900">{t("home.rangesTitle")}</h3>
               <p className="text-sm text-gray-600">
-                Use comparison operators for numeric fields.
+                {t("home.rangesDesc")}
               </p>
               <CodeExample content={`status:>400 - Status codes greater than 400<br />latency:>=100 - Latency greater than or equal to 100<br />memory:<1024 - Memory less than 1024`} />
             </div>
@@ -156,12 +162,14 @@ export function QueryHelperPopover({ trigger }: { trigger: React.ReactNode }) {
 
           <TabsContent value="advanced" className="p-6 space-y-6">
             <div className="space-y-3">
-              <h3 className="font-medium text-gray-900">Escaping Special Characters</h3>
+              <h3 className="font-medium text-gray-900">{t("home.escapingTitle")}</h3>
               <p className="text-sm text-gray-600">
-                Use backslash to escape: <code className="bg-gray-100 px-1.5 py-0.5 rounded text-gray-800">+-=&|{`>`}!(){}[]^\"~*?:\/</code> (includes space)
+                {t("home.escapingDescPrefix")}{" "}
+                <code className="bg-gray-100 px-1.5 py-0.5 rounded text-gray-800">+-=&|{`>`}!(){}[]^\"~*?:\/</code>{" "}
+                {t("home.escapingDescSuffix")}
               </p>
               <CodeExample content="status\\:200" />
-              <p className="text-sm text-gray-600">Will return documents that contain status:200.</p>
+              <p className="text-sm text-gray-600">{t("home.escapingResult")}</p>
             </div>
           </TabsContent>
         </Tabs>

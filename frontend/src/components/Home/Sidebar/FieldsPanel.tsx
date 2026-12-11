@@ -8,6 +8,8 @@ import { clauseStateFor, isQueryableFieldName, setClausePolarity } from '@/lib/q
 import { useFacetStore } from '@/stores/useFacetStore';
 import { useSearchQueryParamsStore } from '@/stores/useSearchQueryParams';
 
+import { useT } from '@/lib/i18n';
+
 const VISIBLE_VALUES = 5;
 
 const mono: React.CSSProperties = { fontFamily: 'var(--ls-font-mono)', fontVariantNumeric: 'tabular-nums' };
@@ -23,6 +25,7 @@ export const FieldsPanel = () => {
   const { facets, fingerprint, isLoading, error, expandedFields, showAllFields, toggleExpanded, toggleShowAll } =
     useFacetStore();
   const queryStore = useSearchQueryParamsStore();
+  const t = useT();
   const currentFingerprint = searchFingerprint(queryStore);
   const stale = facets !== null && fingerprint !== currentFingerprint;
 
@@ -72,7 +75,7 @@ export const FieldsPanel = () => {
         <span
           className="flex-1 truncate text-[11.5px]"
           style={{ ...mono, color: state ? 'var(--ls-accent-text)' : 'var(--ls-text)' }}
-          title={v.truncated ? `${v.value}… (truncated)` : v.value}
+          title={v.truncated ? t('home.fieldsTruncatedTitle', { value: v.value }) : v.value}
         >
           {state === '-' ? '−' : ''}{v.value}{v.truncated ? '…' : ''}
         </span>
@@ -86,7 +89,7 @@ export const FieldsPanel = () => {
       <TooltipProvider key={v.value}>
         <Tooltip delayDuration={300}>
           <TooltipTrigger asChild><div>{row}</div></TooltipTrigger>
-          <TooltipContent side="right">Field name can't be used in a query</TooltipContent>
+          <TooltipContent side="right">{t('home.fieldNameNotQueryable')}</TooltipContent>
         </Tooltip>
       </TooltipProvider>
     );
@@ -120,9 +123,9 @@ export const FieldsPanel = () => {
           </span>
           <span className="text-[10.5px]" style={{ ...mono, color: 'var(--ls-text-3)' }}>
             {corpusWide
-              ? `${field.distinct} in the whole index`
+              ? t('home.fieldsWholeIndex', { n: field.distinct })
               : field.high_cardinality
-                ? `${field.distinct.toLocaleString()} distinct`
+                ? t('home.fieldsDistinct', { n: field.distinct.toLocaleString() })
                 : field.distinct}
           </span>
         </button>
@@ -130,13 +133,13 @@ export const FieldsPanel = () => {
           <div className="pb-1.5 pl-4">
             {corpusWide && (
               <p className="px-1.5 py-1 text-[11px]" style={{ color: 'var(--ls-text-3)' }}>
-                Every source with its total rows, not just this search.
+                {t('home.fieldsCorpusHint')}
               </p>
             )}
             {field.high_cardinality ? (
               <p className="px-1.5 py-1 text-[11px]" style={{ color: 'var(--ls-text-3)' }}>
-                {field.distinct.toLocaleString()} distinct values — too many to list. Filter with{' '}
-                <code style={mono}>{field.name}:value</code> in the search bar.
+                {t('home.fieldsHighCardinality', { n: field.distinct.toLocaleString() })}{' '}
+                <code style={mono}>{field.name}:value</code> {t('home.fieldsHighCardinalitySuffix')}
               </p>
             ) : (
               <>
@@ -148,7 +151,7 @@ export const FieldsPanel = () => {
                     className="px-1.5 py-1 text-[11px]"
                     style={{ color: 'var(--ls-accent-text)' }}
                   >
-                    {showAll ? 'Show fewer' : `Show ${field.values.length - VISIBLE_VALUES} more`}
+                    {showAll ? t('home.fieldsShowFewer') : t('home.fieldsShowMore', { n: field.values.length - VISIBLE_VALUES })}
                   </button>
                 )}
               </>
@@ -160,15 +163,27 @@ export const FieldsPanel = () => {
   };
 
   const caption = facets
-    ? `Top values in ${facets.sampled ? 'the newest ' : ''}${facets.computed_over.toLocaleString()} result${facets.computed_over === 1 ? '' : 's'}${facets.sampled ? ' (sampled)' : ''}`
-    : 'Top values in results';
+    ? facets.sampled
+      ? t('home.fieldsTopValuesSampled', {
+          n: t(
+            facets.computed_over === 1 ? 'home.fieldsResultsCountOne' : 'home.fieldsResultsCount',
+            { n: facets.computed_over.toLocaleString() }
+          ),
+        })
+      : t('home.fieldsTopValues', {
+          n: t(
+            facets.computed_over === 1 ? 'home.fieldsResultsCountOne' : 'home.fieldsResultsCount',
+            { n: facets.computed_over.toLocaleString() }
+          ),
+        })
+    : t('home.fieldsTopValuesFallback');
 
   return (
     <div className="pt-1">
       <div className="flex items-center gap-1.5 pb-2 mb-2" style={{ borderBottom: '1px solid var(--ls-border-subtle)' }}>
         <ListFilter className="h-3.5 w-3.5" style={{ color: 'var(--ls-text-2)' }} />
         <span className="flex-1 text-[12px] font-semibold tracking-tight" style={{ color: 'var(--ls-text)' }}>
-          Fields
+          {t('home.tabFields')}
         </span>
         {isLoading ? (
           <Loader2 className="h-3.5 w-3.5 animate-spin" style={{ color: 'var(--ls-text-3)' }} />
@@ -176,8 +191,8 @@ export const FieldsPanel = () => {
           <button
             type="button"
             onClick={() => void refreshSearchMetadata({ includeFacets: true })}
-            title="Refresh"
-            aria-label="Refresh fields"
+            title={t('home.refresh')}
+            aria-label={t('home.refreshFieldsAria')}
             className="rounded p-0.5"
             style={{ color: 'var(--ls-text-3)' }}
           >
@@ -186,22 +201,22 @@ export const FieldsPanel = () => {
         )}
       </div>
       <p className="mb-2 px-1 text-[10.5px] uppercase tracking-wide" style={{ color: stale ? 'var(--ls-warn)' : 'var(--ls-text-3)' }}>
-        {stale ? 'Updating for the current search…' : caption}
+        {stale ? t('home.updatingForSearch') : caption}
       </p>
       {error && (
         <p className="px-1 py-2 text-[11px]" style={{ color: 'var(--ls-err)' }}>
-          Couldn't load fields: {error}
+          {t('home.fieldsLoadFailed', { error })}
         </p>
       )}
       {!facets && !error && !isLoading && (
-        <p className="px-1 py-2 text-[11px]" style={{ color: 'var(--ls-text-3)' }}>Run a search to see its fields.</p>
+        <p className="px-1 py-2 text-[11px]" style={{ color: 'var(--ls-text-3)' }}>{t('home.fieldsRunSearchHint')}</p>
       )}
       {facets && facets.fields.length === 0 && (
-        <p className="px-1 py-2 text-[11px]" style={{ color: 'var(--ls-text-3)' }}>No parsed fields in this window.</p>
+        <p className="px-1 py-2 text-[11px]" style={{ color: 'var(--ls-text-3)' }}>{t('home.fieldsNoParsed')}</p>
       )}
       {facets && facets.fields.map(renderField)}
       <p className="mt-3 px-1 text-[10px]" style={{ color: 'var(--ls-text-4)' }}>
-        Click a value to filter, ⌥-click to exclude, click again to remove.
+        {t('home.fieldsClickHint')}
       </p>
     </div>
   );

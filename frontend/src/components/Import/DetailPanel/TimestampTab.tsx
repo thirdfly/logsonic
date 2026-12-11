@@ -22,6 +22,7 @@ import type { Comp, PartState, YearChoice } from '../utils/timestampParts';
 import type { FieldCandidate, TimestampResolution } from '@/lib/api-types';
 
 import { previewTimestamps } from '@/lib/api-client';
+import { useT } from '@/lib/i18n';
 import { useImportStore } from '@/stores/useImportStore';
 
 type Picker = 'year' | 'month' | 'day' | 'tz';
@@ -45,25 +46,33 @@ function tileTone(comp: Comp, st: PartState, overrides: Partial<TimestampResolut
   return 'ls-imp-tile--inferred';
 }
 
-function tileSource(comp: Comp, st: PartState, overrides: Partial<TimestampResolution>): string {
-  if (tileTone(comp, st, overrides) === 'ls-imp-tile--manual') return 'manual override';
-  if (!st.filled) return 'from log';
+function tileSourceKey(comp: Comp, st: PartState, overrides: Partial<TimestampResolution>): string {
+  if (tileTone(comp, st, overrides) === 'ls-imp-tile--manual') return 'import.tileSrcManual';
+  if (!st.filled) return 'import.tileSrcFromLog';
   switch (st.src) {
     case 'file date':
-      return 'inferred from mtime';
+      return 'import.tileSrcMtime';
     case 'this year':
-      return 'assumed this year';
+      return 'import.tileSrcThisYear';
     case 'default':
-      return comp === 'tz' ? 'assumed UTC' : 'assumed';
+      return comp === 'tz' ? 'import.tileSrcUtc' : 'import.tileSrcAssumed';
     case 'fixed':
     case 'forced':
-      return 'from saved pattern';
+      return 'import.tileSrcSaved';
     default:
       return st.src;
   }
 }
 
+const OVERRIDE_LABEL_KEYS: Record<Picker, string> = {
+  year: 'import.overrideYear',
+  month: 'import.overrideMonth',
+  day: 'import.overrideDay',
+  tz: 'import.overrideTimezone',
+};
+
 export const TimestampTab: FC<TimestampTabProps> = ({ file, fileCount }) => {
+  const t = useT();
   const patch = useImportStore((s) => s.patchFileTimestampOverride);
   const setOverrides = useImportStore((s) => s.setFileTimestampOverrides);
   const setConfirmed = useImportStore((s) => s.setFileTimestampConfirmed);
@@ -128,9 +137,7 @@ export const TimestampTab: FC<TimestampTabProps> = ({ file, fileCount }) => {
     const busy = file.detectionStatus === 'detecting' || file.detectionStatus === 'pending';
     return (
       <div className="ls-imp-card" style={{ fontSize: 12.5, color: 'var(--ls-text-3)' }}>
-        {busy
-          ? 'Waiting for detection to finish…'
-          : 'No timestamp verdict yet — the pattern has not parsed any preview line.'}
+        {busy ? t('import.waitingDetection') : t('import.noTimestampVerdict')}
       </div>
     );
   }
@@ -168,10 +175,10 @@ export const TimestampTab: FC<TimestampTabProps> = ({ file, fileCount }) => {
   };
 
   const tiles: { comp: Comp; label: string; picker: Picker }[] = [
-    { comp: 'year', label: 'Year', picker: 'year' },
-    { comp: 'month', label: 'Month', picker: 'month' },
-    { comp: 'day', label: 'Day', picker: 'day' },
-    { comp: 'tz', label: 'Timezone', picker: 'tz' },
+    { comp: 'year', label: t('import.partYear'), picker: 'year' },
+    { comp: 'month', label: t('import.partMonth'), picker: 'month' },
+    { comp: 'day', label: t('import.partDay'), picker: 'day' },
+    { comp: 'tz', label: t('import.partTimezone'), picker: 'tz' },
   ];
   const tileValue = (comp: Comp) =>
     comp === 'month' && /^\d{2}$/.test(st.month.value)
@@ -193,7 +200,9 @@ export const TimestampTab: FC<TimestampTabProps> = ({ file, fileCount }) => {
             />
             <div className="min-w-0 flex-1">
               <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ls-warn)' }}>
-                {status === 'missing' ? 'No timestamp found' : 'Timestamp is ambiguous'}
+                {status === 'missing'
+                  ? t('import.noTimestampFound')
+                  : t('import.timestampAmbiguous')}
               </div>
               {(inference.warnings || []).map((w, i) => (
                 <div key={i} style={{ marginTop: 4, fontSize: 12, color: 'var(--ls-warn)' }}>
@@ -205,7 +214,7 @@ export const TimestampTab: FC<TimestampTabProps> = ({ file, fileCount }) => {
                   className="ls-imp-mono"
                   style={{ marginTop: 6, fontSize: 11.5, color: 'var(--ls-text-2)' }}
                 >
-                  first line resolves to {resolvedExample}
+                  {t('import.firstLineResolves', { example: resolvedExample })}
                 </div>
               )}
               <div style={{ marginTop: 8 }}>
@@ -214,7 +223,7 @@ export const TimestampTab: FC<TimestampTabProps> = ({ file, fileCount }) => {
                     className="inline-flex items-center"
                     style={{ gap: 4, fontSize: 12, color: 'var(--ls-ok)' }}
                   >
-                    <Check size={12} /> Confirmed — import can proceed
+                    <Check size={12} /> {t('import.confirmedOk')}
                   </span>
                 ) : (
                   <button
@@ -222,7 +231,7 @@ export const TimestampTab: FC<TimestampTabProps> = ({ file, fileCount }) => {
                     className="ls-imp-btn"
                     onClick={() => setConfirmed(file.id, true)}
                   >
-                    Looks correct
+                    {t('import.looksCorrect')}
                   </button>
                 )}
               </div>
@@ -236,7 +245,8 @@ export const TimestampTab: FC<TimestampTabProps> = ({ file, fileCount }) => {
               className="inline-flex items-center"
               style={{ gap: 5, fontSize: 13, fontWeight: 600, color: 'var(--ls-ok)' }}
             >
-              <Check size={13} /> {status === 'inferred' ? 'Inferred' : 'Detected'}
+              <Check size={13} />{' '}
+              {status === 'inferred' ? t('import.statusInferred') : t('import.statusDetected')}
               {previewing && (
                 <Loader2 size={11} className="animate-spin" style={{ color: 'var(--ls-text-3)' }} />
               )}
@@ -256,7 +266,7 @@ export const TimestampTab: FC<TimestampTabProps> = ({ file, fileCount }) => {
               style={{ marginTop: 4, fontSize: 11.5, color: 'var(--ls-text-2)' }}
             >
               {formatLabel}
-              {summary.length > 0 && ` · ${summary.length} overridden`}
+              {summary.length > 0 && ` · ${t('import.overriddenCount', { count: summary.length })}`}
             </div>
           )}
           {(inference.warnings || []).map((w, i) => (
@@ -271,7 +281,7 @@ export const TimestampTab: FC<TimestampTabProps> = ({ file, fileCount }) => {
       {showSource && (
         <>
           <div className="ls-imp-label" style={{ margin: '16px 0 8px' }}>
-            Time source
+            {t('import.timeSource')}
           </div>
           <div className="flex flex-wrap" style={{ gap: 6 }}>
             <button
@@ -279,8 +289,8 @@ export const TimestampTab: FC<TimestampTabProps> = ({ file, fileCount }) => {
               className={`ls-imp-opt${!eff.source_field ? ' ls-imp-opt--selected' : ''}`}
               onClick={() => pickSource(null)}
             >
-              Auto-detect
-              <small>canonical scan</small>
+              {t('import.autoDetect')}
+              <small>{t('import.canonicalScan')}</small>
             </button>
             {tsCandidates.map((c) => (
               <button
@@ -302,7 +312,7 @@ export const TimestampTab: FC<TimestampTabProps> = ({ file, fileCount }) => {
 
       {/* resolution tiles */}
       <div className="ls-imp-label" style={{ margin: '16px 0 8px' }}>
-        Resolution
+        {t('import.resolution')}
       </div>
       <div className="ls-imp-tiles">
         {tiles.map(({ comp, label, picker: p }) => (
@@ -312,11 +322,15 @@ export const TimestampTab: FC<TimestampTabProps> = ({ file, fileCount }) => {
             className={`ls-imp-tile ${tileTone(comp, st[comp], overrides)}${picker === p ? ' ls-imp-tile--open' : ''}`}
             onClick={() => setPicker(picker === p ? null : p)}
             aria-expanded={picker === p}
-            title={`${st[comp].value} — ${st[comp].filled ? 'filled in' : 'read from the log'} (${st[comp].src}) · click to change`}
+            title={t('import.tileTitle', {
+              value: st[comp].value,
+              state: st[comp].filled ? t('import.tileFilled') : t('import.tileFromLog'),
+              src: st[comp].src,
+            })}
           >
             <span className="ls-imp-tile-label">{label}</span>
             <span className="ls-imp-tile-value">{tileValue(comp)}</span>
-            <span className="ls-imp-tile-src">{tileSource(comp, st[comp], overrides)}</span>
+            <span className="ls-imp-tile-src">{t(tileSourceKey(comp, st[comp], overrides))}</span>
           </button>
         ))}
       </div>
@@ -326,7 +340,7 @@ export const TimestampTab: FC<TimestampTabProps> = ({ file, fileCount }) => {
         <div className="ls-imp-picker">
           <div className="flex items-center justify-between" style={{ marginBottom: 10 }}>
             <span className="ls-imp-label" style={{ fontSize: 11, color: 'var(--ls-accent-text)' }}>
-              Override {picker === 'tz' ? 'timezone' : picker}
+              {t(OVERRIDE_LABEL_KEYS[picker])}
             </span>
             <button
               type="button"
@@ -334,7 +348,7 @@ export const TimestampTab: FC<TimestampTabProps> = ({ file, fileCount }) => {
               style={{ color: 'var(--ls-text-3)' }}
               onClick={() => setPicker(null)}
             >
-              Close
+              {t('common.close')}
             </button>
           </div>
 
@@ -347,7 +361,9 @@ export const TimestampTab: FC<TimestampTabProps> = ({ file, fileCount }) => {
                 onClick={() => applyYear('parsed')}
               >
                 {yearFromLog ? st.year.value : '—'}
-                <small>{yearFromLog ? 'parsed from line' : 'log has no year'}</small>
+                <small>
+                  {yearFromLog ? t('import.yearParsedFromLine') : t('import.yearLogNoYear')}
+                </small>
               </button>
               <button
                 type="button"
@@ -356,7 +372,7 @@ export const TimestampTab: FC<TimestampTabProps> = ({ file, fileCount }) => {
                 onClick={() => applyYear('file_mtime')}
               >
                 {mtimeYear ?? '—'}
-                <small>file mtime</small>
+                <small>{t('import.yearFileMtime')}</small>
               </button>
               <button
                 type="button"
@@ -364,7 +380,7 @@ export const TimestampTab: FC<TimestampTabProps> = ({ file, fileCount }) => {
                 onClick={() => applyYear('now')}
               >
                 {nowYear}
-                <small>this year</small>
+                <small>{t('import.yearThisYear')}</small>
               </button>
               <button
                 type="button"
@@ -372,7 +388,7 @@ export const TimestampTab: FC<TimestampTabProps> = ({ file, fileCount }) => {
                 onClick={() => applyYear('previous')}
               >
                 {nowYear - 1}
-                <small>previous year</small>
+                <small>{t('import.yearPrevious')}</small>
               </button>
               <input
                 className="ls-imp-input ls-imp-input--mono"
@@ -388,7 +404,7 @@ export const TimestampTab: FC<TimestampTabProps> = ({ file, fileCount }) => {
                 onBlur={() => {
                   if (customYear.length === 4) applyYear('custom');
                 }}
-                aria-label="Custom year"
+                aria-label={t('import.customYearAria')}
               />
             </div>
           )}
@@ -400,8 +416,8 @@ export const TimestampTab: FC<TimestampTabProps> = ({ file, fileCount }) => {
                 className={`ls-imp-opt${eff.forced_month == null ? ' ls-imp-opt--selected' : ''}`}
                 onClick={() => patch(file.id, monthPatch(null))}
               >
-                Auto
-                <small>from log</small>
+                {t('import.auto')}
+                <small>{t('import.fromLog')}</small>
               </button>
               {MONTHS.map((m, i) => (
                 <button
@@ -423,7 +439,7 @@ export const TimestampTab: FC<TimestampTabProps> = ({ file, fileCount }) => {
                 className={`ls-imp-opt${eff.forced_day == null ? ' ls-imp-opt--selected' : ''}`}
                 onClick={() => patch(file.id, dayPatch(null))}
               >
-                Auto
+                {t('import.auto')}
               </button>
               {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
                 <button
@@ -470,12 +486,10 @@ export const TimestampTab: FC<TimestampTabProps> = ({ file, fileCount }) => {
               }}
               disabled={!hasOverrides}
             >
-              Reset to detected
+              {t('import.resetToDetected')}
             </button>
             <span style={{ fontSize: 11, color: 'var(--ls-text-3)', textAlign: 'right' }}>
-              {picker === 'tz'
-                ? 'applies to every line without an explicit offset'
-                : 'applies to every line of this file'}
+              {picker === 'tz' ? t('import.appliesNoOffset') : t('import.appliesEveryLine')}
             </span>
           </div>
         </div>
@@ -488,7 +502,11 @@ export const TimestampTab: FC<TimestampTabProps> = ({ file, fileCount }) => {
           style={{ gap: 8, marginTop: 10, padding: '8px 10px' }}
         >
           <span style={{ fontSize: 11.5, color: 'var(--ls-accent-text)' }}>
-            {summary.length} manual override{summary.length === 1 ? '' : 's'}: {summary.join(', ')}
+            {t('import.manualOverrides', {
+              count: summary.length,
+              unit: summary.length === 1 ? '' : 's',
+              list: summary.join(', '),
+            })}
           </span>
           <button
             type="button"
@@ -498,7 +516,7 @@ export const TimestampTab: FC<TimestampTabProps> = ({ file, fileCount }) => {
               updateFileSessionOptions(file.id, { timezone: '' });
             }}
           >
-            Clear all
+            {t('import.clearAll')}
           </button>
         </div>
       )}
@@ -507,7 +525,7 @@ export const TimestampTab: FC<TimestampTabProps> = ({ file, fileCount }) => {
         <div style={{ marginTop: 14 }}>
           {appliedAll ? (
             <span style={{ fontSize: 12, color: 'var(--ls-ok)' }}>
-              ✓ Applied to all {fileCount} files
+              {t('import.appliedAllFiles', { count: fileCount })}
             </span>
           ) : (
             <button
@@ -519,7 +537,7 @@ export const TimestampTab: FC<TimestampTabProps> = ({ file, fileCount }) => {
                 setAppliedAll(true);
               }}
             >
-              Apply timestamp settings to all files →
+              {t('import.applyTimestampAll')}
             </button>
           )}
         </div>

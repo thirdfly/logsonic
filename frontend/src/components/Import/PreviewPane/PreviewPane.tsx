@@ -7,6 +7,8 @@ import { fieldTones, segmentLine } from '../utils/fieldTone';
 import type { ImportFile } from '../types';
 import type { TimestampInference } from '@/lib/api-types';
 
+import { useT } from '@/lib/i18n';
+
 interface PreviewPaneProps {
   file: ImportFile | null;
   onTestAnotherPattern: () => void;
@@ -26,6 +28,7 @@ function rowVerdict(inference: TimestampInference | null, index: number) {
  * color (amber = the resolver had to guess, red = it could not).
  */
 export const PreviewPane: FC<PreviewPaneProps> = ({ file, onTestAnotherPattern }) => {
+  const t = useT();
   const rows = useMemo(() => {
     if (!file) return [];
     const parsed = file.parsedLogs;
@@ -54,16 +57,16 @@ export const PreviewPane: FC<PreviewPaneProps> = ({ file, onTestAnotherPattern }
 
   if (!file) {
     return (
-      <section className="ls-imp-pane" aria-label="Preview">
+      <section className="ls-imp-pane" aria-label={t('import.previewAria')}>
         <div className="ls-imp-pane-head">
-          <span className="ls-imp-label">Preview</span>
+          <span className="ls-imp-label">{t('import.preview')}</span>
         </div>
         <div
           className="flex flex-1 flex-col items-center justify-center"
           style={{ gap: 8, color: 'var(--ls-text-4)' }}
         >
           <FileText size={22} />
-          <span style={{ fontSize: 12.5 }}>Select a file to see its preview</span>
+          <span style={{ fontSize: 12.5 }}>{t('import.selectFileForPreview')}</span>
         </div>
       </section>
     );
@@ -75,9 +78,9 @@ export const PreviewPane: FC<PreviewPaneProps> = ({ file, onTestAnotherPattern }
   const remaining = Math.max(0, file.approxLines - rows.length);
 
   return (
-    <section className="ls-imp-pane" aria-label="Preview">
+    <section className="ls-imp-pane" aria-label={t('import.previewAria')}>
       <div className="ls-imp-pane-head">
-        <span className="ls-imp-label">Preview</span>
+        <span className="ls-imp-label">{t('import.preview')}</span>
         <span
           className="ls-imp-mono truncate"
           style={{ flex: '1 1 0', minWidth: 0, fontSize: 12, color: 'var(--ls-text)' }}
@@ -91,15 +94,15 @@ export const PreviewPane: FC<PreviewPaneProps> = ({ file, onTestAnotherPattern }
         >
           {detecting ? (
             <>
-              <Loader2 size={11} className="animate-spin" /> detecting…
+              <Loader2 size={11} className="animate-spin" /> {t('import.detectingLower')}
             </>
           ) : file.selectedPattern ? (
             <>
               {file.selectedPattern.name}
-              {matchRate != null && ` · ${matchRate}% match`}
+              {matchRate != null && ` · ${t('import.matchRate', { rate: matchRate })}`}
             </>
           ) : (
-            'no pattern'
+            t('import.noPattern')
           )}
         </span>
       </div>
@@ -107,9 +110,7 @@ export const PreviewPane: FC<PreviewPaneProps> = ({ file, onTestAnotherPattern }
       <div className="ls-imp-pane-scroll" style={{ padding: '6px 0' }}>
         {rows.length === 0 ? (
           <div style={{ padding: '24px 14px', fontSize: 12.5, color: 'var(--ls-text-3)' }}>
-            {detecting
-              ? 'Reading the first lines…'
-              : 'No preview lines could be read from this file.'}
+            {detecting ? t('import.readingFirstLines') : t('import.noPreviewLines')}
           </div>
         ) : (
           rows.map((row, i) => {
@@ -121,9 +122,12 @@ export const PreviewPane: FC<PreviewPaneProps> = ({ file, onTestAnotherPattern }
                   ? 'ls-imp-gutter--warn'
                   : '';
             const title = row.failed
-              ? 'This line did not match the pattern'
+              ? t('import.lineNoMatch')
               : row.verdict
-                ? `${row.verdict.confidence}: ${row.verdict.resolved}`
+                ? t('import.verdictTitle', {
+                    confidence: row.verdict.confidence,
+                    resolved: row.verdict.resolved,
+                  })
                 : undefined;
             return (
               <div key={i} className="ls-imp-prow">
@@ -153,10 +157,12 @@ export const PreviewPane: FC<PreviewPaneProps> = ({ file, onTestAnotherPattern }
 
       <div className="ls-imp-pane-foot">
         <span className="ls-imp-mono" style={{ fontSize: 11.5, color: 'var(--ls-text-3)' }}>
-          {remaining > 0 ? `~${remaining.toLocaleString()} more lines` : `${rows.length} lines`}
+          {remaining > 0
+            ? t('import.moreLines', { count: remaining.toLocaleString() })
+            : t('import.linesCount', { count: rows.length })}
         </span>
         <button type="button" className="ls-imp-link" onClick={onTestAnotherPattern}>
-          Test with another pattern →
+          {t('import.testAnother')}
         </button>
       </div>
     </section>

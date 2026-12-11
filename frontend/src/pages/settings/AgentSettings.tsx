@@ -73,6 +73,7 @@ import {
   type PathOS,
 } from '@/lib/agent-settings';
 import { fetchAgentStatus, type AgentStatus } from '@/lib/agent-stream';
+import { useT } from '@/lib/i18n';
 import { isNativeShell, revealStoragePath } from '@/lib/native';
 
 const card = settingsCard;
@@ -117,45 +118,50 @@ const STYLE_LABEL: Record<AgentModelList['style'], string> = {
   ollama: 'Ollama',
 };
 
-const envNote = (name: string) =>
-  `Set by ${name} when the server started; unset it to change this here.`;
+const envNote = (name: string, t: (key: string, vars?: Record<string, string | number>) => string) =>
+  t('settings.envSetBy', { name });
 
 /** One line of what a local server reported about a model, or null. */
 const FactsLine: FC<{ model: AgentModelOption | undefined }> = ({ model }) => {
+  const t = useT();
   const facts = modelFacts(model);
   if (!facts) return null;
   return (
     <span className="inline-flex flex-wrap items-center" style={{ gap: 8 }}>
       {facts.tools !== undefined && (
         <span style={{ color: facts.tools ? 'var(--ls-ok)' : 'var(--ls-err)' }}>
-          {facts.tools ? 'Supports tools' : 'No tool support'}
+          {facts.tools ? t('settings.supportsTools') : t('settings.noToolSupport')}
         </span>
       )}
       {facts.contextWindow !== undefined && (
         <span style={{ color: facts.smallWindow ? 'var(--ls-warn)' : undefined }}>
-          {formatTokens(facts.contextWindow)} token window
+          {t('settings.tokenWindow', { tokens: formatTokens(facts.contextWindow) })}
         </span>
       )}
     </span>
   );
 };
 
-const keySourceLine = (s: AgentSettingsData, endpoint: string): string => {
+const keySourceLine = (
+  s: AgentSettingsData,
+  endpoint: string,
+  t: (key: string, vars?: Record<string, string | number>) => string
+): string => {
   switch (s.api_key.source) {
     case 'env':
-      return 'Using LOGSONIC_AGENT_PROXY_KEY from the environment.';
+      return t('settings.keyFromEnv');
     case 'saved':
-      return `Using the saved key ${s.api_key.saved_hint ?? ''}.`;
+      return t('settings.keySaved', { hint: s.api_key.saved_hint ?? '' });
     case 'anthropic_env':
-      return 'Using ANTHROPIC_API_KEY from the environment.';
+      return t('settings.keyFromAnthropicEnv');
     case 'openai_env':
-      return 'Using OPENAI_API_KEY from the environment.';
+      return t('settings.keyFromOpenaiEnv');
     default:
       return endpointHost(endpoint) === 'api.anthropic.com'
-        ? 'No key: the Claude API needs one.'
+        ? t('settings.keyMissingClaude')
         : endpointHost(endpoint) === 'api.openai.com'
-          ? 'No key: the OpenAI API needs one.'
-          : 'No key. Local proxies, Ollama and LiteLLM without a master key do not need one.';
+          ? t('settings.keyMissingOpenai')
+          : t('settings.keyMissingLocal');
   }
 };
 
@@ -168,6 +174,7 @@ const keySourceLine = (s: AgentSettingsData, endpoint: string): string => {
  */
 const AgentSettings: FC = () => {
   const { toast } = useToast();
+  const t = useT();
   const [settings, setSettings] = useState<AgentSettingsData | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [provider, setProvider] = useState<AgentProvider>('anthropic');
@@ -420,7 +427,7 @@ const AgentSettings: FC = () => {
       await check();
     } catch (err) {
       toast({
-        title: 'Could not save agent settings',
+        title: t('settings.saveErrorToast'),
         description: err instanceof Error ? err.message : String(err),
         variant: 'destructive',
       });
@@ -431,7 +438,7 @@ const AgentSettings: FC = () => {
 
   const submit = () => {
     if (!settings || contextInvalid) return;
-    void save(buildUpdate(), 'Agent settings saved');
+    void save(buildUpdate(), t('settings.savedToast'));
   };
 
   const runTest = async () => {
@@ -485,8 +492,8 @@ const AgentSettings: FC = () => {
   const reveal = () => {
     if (!revealStoragePath()) {
       toast({
-        title: 'Reveal in Finder is only available in the LogSonic app',
-        description: 'Copy the path instead.',
+        title: t('settings.revealAppOnly'),
+        description: t('settings.copyInstead'),
       });
     }
   };
@@ -497,18 +504,21 @@ const AgentSettings: FC = () => {
   return (
     <SettingsLayout>
       <div style={{ marginBottom: 4 }}>
-        <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: 'var(--ls-text)' }}>Agent</h2>
+        <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: 'var(--ls-text)' }}>
+          {t('settings.agentTitle')}
+        </h2>
         <p style={{ margin: '4px 0 14px', fontSize: 12.5, color: 'var(--ls-text-2)' }}>
-          The model the agent talks to, and the MCP servers it can call.
+          {t('settings.agentDesc')}
         </p>
       </div>
 
       {(loadError || settings?.error) && (
         <p style={{ ...note, color: 'var(--ls-err)', marginBottom: 14 }}>
-          {loadError ?? `${settings?.error}. Saving here replaces the file.`}{' '}
+          {loadError ??
+            t('settings.loadErrorSuffix', { error: settings?.error ?? '' })}{' '}
           {loadError && (
             <button type="button" className="underline" onClick={() => void load()}>
-              Try again
+              {t('settings.tryAgain')}
             </button>
           )}
         </p>
@@ -523,7 +533,7 @@ const AgentSettings: FC = () => {
           }}
         >
           <div className="flex items-center justify-between" style={rowStyle(true)}>
-            <span style={label}>Connection</span>
+            <span style={label}>{t('settings.connection')}</span>
             <span className="flex items-center" style={{ ...note, gap: 6 }} role="status">
               {checking ? (
                 <Loader2 size={13} className="animate-spin" />
@@ -533,16 +543,16 @@ const AgentSettings: FC = () => {
                 <XCircle size={13} style={{ color: 'var(--ls-err)' }} />
               ) : null}
               {checking
-                ? 'Checking…'
+                ? t('settings.checking')
                 : status?.available
-                  ? `Connected · ${status.model}`
+                  ? t('settings.connectedTo', { model: status.model })
                   : status?.reason || status?.error || ''}
               <Button
                 type="button"
                 size="icon"
                 variant="ghost"
-                aria-label="Recheck saved connection"
-                title="Recheck the saved connection"
+                aria-label={t('settings.recheckAria')}
+                title={t('settings.recheckTitle')}
                 onClick={() => void check()}
                 disabled={checking}
               >
@@ -555,14 +565,14 @@ const AgentSettings: FC = () => {
             <div style={rowStyle(false)} data-testid="agent-local-setup">
               <div className="flex items-center justify-between" style={{ gap: 8 }}>
                 <span style={label} id="agent-local-label">
-                  Use a local model
+                  {t('settings.useLocalModel')}
                 </span>
                 <Button
                   type="button"
                   size="icon"
                   variant="ghost"
-                  aria-label="Look for local models again"
-                  title="Look for Ollama or LM Studio again"
+                  aria-label={t('settings.detectAgainAria')}
+                  title={t('settings.detectAgainTitle')}
                   onClick={() => void detect()}
                   disabled={detecting}
                 >
@@ -570,16 +580,16 @@ const AgentSettings: FC = () => {
                 </Button>
               </div>
               {detecting && !detected ? (
-                <div style={{ ...note, marginTop: 6 }}>Looking for Ollama or LM Studio…</div>
+                <div style={{ ...note, marginTop: 6 }}>{t('settings.detecting')}</div>
               ) : detected && detected.length > 0 ? (
                 <div aria-labelledby="agent-local-label">
                   {detected.map((e) => (
                     <div key={e.url} style={{ marginTop: 8 }}>
                       <div style={note}>
-                        {e.name} is running at{' '}
-                        <span className="ls-mono-inline">{endpointHost(e.url)}</span>.
-                        {e.models.length === 0 &&
-                          ' It has no models yet. In a terminal, run ollama pull lfm3:1.7b.'}
+                        {t('settings.detectRunningAt', { name: e.name })}{' '}
+                        <span className="ls-mono-inline">{endpointHost(e.url)}</span>
+                        {t('settings.detectRunningEnd')}
+                        {e.models.length === 0 && t('settings.noModelsYet')}
                       </div>
                       <ul style={{ margin: '4px 0 0', padding: 0, listStyle: 'none' }}>
                         {e.models.map((m) => {
@@ -610,16 +620,16 @@ const AgentSettings: FC = () => {
                                 type="button"
                                 size="sm"
                                 variant="outline"
-                                aria-label={`Use ${m.id}`}
+                                aria-label={t('settings.useModelAria', { model: m.id })}
                                 disabled={disabled || detectLocked || selected}
                                 title={
                                   detectLocked
-                                    ? 'An environment variable sets the connection'
-                                    : `Fill the format, endpoint and model for ${m.id}`
+                                    ? t('settings.envSetsConnection')
+                                    : t('settings.fillModelFor', { model: m.id })
                                 }
                                 onClick={() => chooseDetected(e, m)}
                               >
-                                {selected ? 'Selected' : 'Use this'}
+                                {selected ? t('settings.selected') : t('settings.useThis')}
                               </Button>
                             </li>
                           );
@@ -628,15 +638,16 @@ const AgentSettings: FC = () => {
                     </div>
                   ))}
                   <div style={{ ...note, marginTop: 6 }}>
-                    Using one fills the format, endpoint and model below. Test it, then save.
+                    {t('settings.detectHint')}
                   </div>
                 </div>
               ) : (
                 <div style={{ ...note, marginTop: 6 }} data-testid="agent-local-none">
-                  No local model server found. Install Ollama from ollama.com/download, then run{' '}
-                  <span className="ls-mono-inline">ollama pull lfm3:1.7b</span> in a terminal.
+                  {t('settings.noLocalServerStart')}{' '}
+                  <span className="ls-mono-inline">ollama pull lfm3:1.7b</span>
+                  {t('settings.noLocalServerEnd')}
                   <br />
-                  Then press the refresh button here; the model appears in this list.
+                  {t('settings.noLocalServerThen')}
                 </div>
               )}
             </div>
@@ -644,7 +655,7 @@ const AgentSettings: FC = () => {
 
           <div style={rowStyle(false)}>
             <span style={label} id="agent-format-label">
-              API format
+              {t('settings.apiFormat')}
             </span>
             <div
               className="flex"
@@ -669,16 +680,16 @@ const AgentSettings: FC = () => {
             </div>
             <div style={{ ...note, marginTop: 6 }}>
               {providerFromEnv
-                ? envNote('LOGSONIC_AGENT_PROVIDER')
+                ? envNote('LOGSONIC_AGENT_PROVIDER', t)
                 : provider === 'anthropic'
-                  ? 'The Claude API, a local Claude proxy, or any gateway that speaks the Anthropic Messages API.'
-                  : 'OpenAI, Ollama, LiteLLM, vLLM, LM Studio, OpenRouter or any server that speaks OpenAI Chat Completions. The model must support tool calls.'}
+                  ? t('settings.formatAnthropicHint')
+                  : t('settings.formatOpenaiHint')}
             </div>
           </div>
 
           <div style={rowStyle(false)}>
             <label htmlFor="agent-endpoint" style={label}>
-              Endpoint URL
+              {t('settings.endpointUrl')}
             </label>
             <Input
               id="agent-endpoint"
@@ -691,7 +702,7 @@ const AgentSettings: FC = () => {
             />
             <div style={{ ...note, marginTop: 6 }} data-testid="agent-endpoint-hint">
               {urlFromEnv ? (
-                envNote('LOGSONIC_AGENT_PROXY_URL')
+                envNote('LOGSONIC_AGENT_PROXY_URL', t)
               ) : (
                 <>
                   {advice && (
@@ -706,14 +717,15 @@ const AgentSettings: FC = () => {
                             style={{ color: 'var(--ls-accent-text)' }}
                             onClick={() => setEndpoint(advice.suggestion as string)}
                           >
-                            Use {advice.suggestion}
+                            {t('settings.useEndpoint', { url: advice.suggestion })}
                           </button>
                         </>
                       )}
                     </div>
                   )}
-                  The URL must end in <span className="ls-mono-inline">{info.suffix}</span>. For
-                  example{' '}
+                  {t('settings.urlMustEndIn')}{' '}
+                  <span className="ls-mono-inline">{info.suffix}</span>
+                  {t('settings.urlMustEndAfter')}{' '}
                   {info.examples.map((e, i) => (
                     <span key={e.url}>
                       {i > 0 && ', '}
@@ -722,7 +734,7 @@ const AgentSettings: FC = () => {
                         className="underline"
                         style={{ color: 'var(--ls-accent-text)' }}
                         disabled={disabled}
-                        title={`Use ${e.url}`}
+                        title={t('settings.useEndpoint', { url: e.url })}
                         onClick={() => setEndpoint(e.url)}
                       >
                         <span className="ls-mono-inline">{e.url}</span>
@@ -730,7 +742,7 @@ const AgentSettings: FC = () => {
                       ({e.label})
                     </span>
                   ))}
-                  . Plain http:// only on localhost; use https:// for anything else.
+                  {t('settings.urlPlainHttp')}
                 </>
               )}
             </div>
@@ -738,7 +750,7 @@ const AgentSettings: FC = () => {
 
           <div style={rowStyle(false)}>
             <label htmlFor="agent-model" style={label}>
-              Model
+              {t('settings.model')}
             </label>
             <div className="flex items-center" style={{ gap: 6, marginTop: 8 }}>
               <Input
@@ -748,7 +760,9 @@ const AgentSettings: FC = () => {
                 disabled={disabled || modelFromEnv}
                 spellCheck={false}
                 placeholder={
-                  provider === 'anthropic' ? DEFAULT_ANTHROPIC_MODEL : 'gpt-5, llama3.1, qwen3…'
+                  provider === 'anthropic'
+                    ? DEFAULT_ANTHROPIC_MODEL
+                    : t('settings.modelPlaceholderOpenai')
                 }
                 style={{ flex: 1 }}
               />
@@ -758,11 +772,11 @@ const AgentSettings: FC = () => {
                     type="button"
                     variant="outline"
                     size="icon"
-                    aria-label="Fetch models"
+                    aria-label={t('settings.fetchModelsAria')}
                     title={
                       endpointValid
-                        ? 'Refresh the list of models this endpoint offers'
-                        : 'Enter a valid endpoint to fetch its models'
+                        ? t('settings.fetchModelsTitle')
+                        : t('settings.fetchModelsBlockedTitle')
                     }
                     disabled={disabled || modelFromEnv || !endpointValid}
                     onClick={() => void loadModels(provider, endpoint, listKey, true)}
@@ -773,9 +787,9 @@ const AgentSettings: FC = () => {
                 <PopoverContent align="end" className="w-[380px] p-0">
                   {listed && listed.models.length > 0 ? (
                     <Command>
-                      <CommandInput placeholder="Search models…" className="h-9" />
+                      <CommandInput placeholder={t('settings.searchModels')} className="h-9" />
                       <CommandList>
-                        <CommandEmpty>No model matches.</CommandEmpty>
+                        <CommandEmpty>{t('settings.noModelMatches')}</CommandEmpty>
                         <CommandGroup className="max-h-[300px] overflow-auto">
                           {listed.models.map((m) => (
                             <CommandItem
@@ -809,12 +823,12 @@ const AgentSettings: FC = () => {
                   ) : (
                     <div style={{ ...note, padding: 12 }}>
                       {modelsLoading
-                        ? 'Fetching models…'
+                        ? t('settings.fetchingModels')
                         : listedError
                           ? listedError
                           : listed
-                            ? 'The endpoint lists no models; type the model name.'
-                            : 'No model list yet.'}
+                            ? t('settings.endpointNoModels')
+                            : t('settings.noModelListYet')}
                     </div>
                   )}
                 </PopoverContent>
@@ -822,26 +836,34 @@ const AgentSettings: FC = () => {
             </div>
             <div style={{ ...note, marginTop: 6 }} data-testid="agent-models-note">
               {modelFromEnv ? (
-                envNote('LOGSONIC_AGENT_MODEL')
+                envNote('LOGSONIC_AGENT_MODEL', t)
               ) : modelsLoading ? (
-                `Fetching models from ${host}…`
+                t('settings.fetchingFrom', { host })
               ) : listedError ? (
                 <span style={{ color: 'var(--ls-warn)' }}>{listedError}</span>
               ) : listed ? (
                 <>
-                  {listed.models.length} {listed.models.length === 1 ? 'model' : 'models'} from{' '}
-                  {host} ({STYLE_LABEL[listed.style]}). Pick one with the refresh button or type a
-                  name.
+                  {listed.models.length === 1
+                    ? t('settings.modelsFromOne', {
+                        count: listed.models.length,
+                        host,
+                        style: STYLE_LABEL[listed.style],
+                      })
+                    : t('settings.modelsFromMany', {
+                        count: listed.models.length,
+                        host,
+                        style: STYLE_LABEL[listed.style],
+                      })}
                   {!modelListed && model.trim() !== '' && (
                     <div style={{ color: 'var(--ls-warn)', marginTop: 4 }}>
-                      {model.trim()} is not in this endpoint's list.
+                      {t('settings.modelNotListed', { model: model.trim() })}
                     </div>
                   )}
                 </>
               ) : provider === 'anthropic' ? (
-                'For example claude-sonnet-5-5 or claude-opus-5-5. The refresh button lists what the endpoint offers.'
+                t('settings.modelHintAnthropic')
               ) : (
-                'The model name the server knows, such as gpt-5 or llama3.1. The refresh button lists what the endpoint offers.'
+                t('settings.modelHintOpenai')
               )}
             </div>
           </div>
@@ -862,8 +884,7 @@ const AgentSettings: FC = () => {
                 >
                   <TriangleAlert size={13} style={{ flexShrink: 0, marginTop: 2 }} />
                   <span>
-                    {model.trim()} does not support tool calls, so the agent cannot run on it. Pick
-                    a model that lists tools, such as lfm3:1.7b.
+                    {t('settings.noToolsWarning', { model: model.trim() })}
                   </span>
                 </div>
               )}
@@ -874,18 +895,19 @@ const AgentSettings: FC = () => {
                 >
                   <TriangleAlert size={13} style={{ flexShrink: 0, marginTop: 2 }} />
                   <span>
-                    The window is below {formatTokens(MIN_CONTEXT_TOKENS)} tokens, so requests get
-                    cut short and the agent misbehaves.
+                    {t('settings.smallWindowWarning', {
+                      tokens: formatTokens(MIN_CONTEXT_TOKENS),
+                    })}
                     {bigCtx
-                      ? ` Make a copy of the model with a 32,768-token window by running these in a terminal, then pick ${bigCtx.name}.`
-                      : ' Make a copy of the model with a 32,768-token window (num_ctx 32768).'}
+                      ? t('settings.smallWindowCopyCmds', { name: bigCtx.name })
+                      : t('settings.smallWindowNoCmds')}
                   </span>
                 </div>
               )}
               {bigCtx && (
                 <div style={{ marginTop: 8 }}>
                   <CopyBlock
-                    label={`Create ${bigCtx.name}${EDIT_SHELL[pathOS(settings?.path ?? '')]}`}
+                    label={`${t('settings.createModelCopy', { name: bigCtx.name })}${EDIT_SHELL[pathOS(settings?.path ?? '')]}`}
                     value={bigCtx.command}
                   />
                 </div>
@@ -895,7 +917,7 @@ const AgentSettings: FC = () => {
 
           <div style={rowStyle(false)}>
             <label htmlFor="agent-key" style={label}>
-              API key
+              {t('settings.apiKey')}
             </label>
             <div className="flex items-center" style={{ gap: 6, marginTop: 8 }}>
               <Input
@@ -908,12 +930,15 @@ const AgentSettings: FC = () => {
                 disabled={disabled || keyFromEnv}
                 placeholder={
                   keyFromEnv
-                    ? 'Set by the environment'
+                    ? t('settings.keyPlaceholderEnv')
                     : settings?.api_key.saved && !keyRevealable
-                      ? `Saved ${settings.api_key.saved_hint} for ${savedHost} — type to replace`
+                      ? t('settings.keyPlaceholderSaved', {
+                          hint: settings.api_key.saved_hint ?? '',
+                          host: savedHost,
+                        })
                       : isLoopbackHost(host)
-                        ? 'Optional for local servers'
-                        : 'Paste your API key'
+                        ? t('settings.keyPlaceholderLocal')
+                        : t('settings.keyPlaceholderPaste')
                 }
                 style={{ flex: 1, fontFamily: 'var(--ls-font-mono)', fontSize: 12.5 }}
               />
@@ -921,8 +946,8 @@ const AgentSettings: FC = () => {
                 type="button"
                 variant="outline"
                 size="icon"
-                aria-label={showKey ? 'Hide API key' : 'Show API key'}
-                title={showKey ? 'Hide the key' : 'Show the key'}
+                aria-label={showKey ? t('settings.hideKeyAria') : t('settings.showKeyAria')}
+                title={showKey ? t('settings.hideKeyTitle') : t('settings.showKeyTitle')}
                 aria-pressed={showKey}
                 disabled={disabled || keyFromEnv || !apiKey}
                 onClick={() => setShowKey((v) => !v)}
@@ -933,8 +958,8 @@ const AgentSettings: FC = () => {
                 type="button"
                 variant="outline"
                 size="icon"
-                aria-label="Clear API key"
-                title="Clear the key (Save to remove it)"
+                aria-label={t('settings.clearKeyAria')}
+                title={t('settings.clearKeyTitle')}
                 disabled={disabled || keyFromEnv || !apiKey}
                 onClick={() => setApiKey('')}
               >
@@ -944,8 +969,8 @@ const AgentSettings: FC = () => {
             <div style={{ ...note, marginTop: 6 }}>
               {settings &&
                 (keyFromEnv
-                  ? envNote('LOGSONIC_AGENT_PROXY_KEY')
-                  : keySourceLine(settings, endpoint))}
+                  ? envNote('LOGSONIC_AGENT_PROXY_KEY', t)
+                  : keySourceLine(settings, endpoint, t))}
               {keyRevealable &&
                 savedKey &&
                 apiKey.trim() === savedKey &&
@@ -953,29 +978,30 @@ const AgentSettings: FC = () => {
                 savedHost !== host &&
                 host && (
                   <div style={{ color: 'var(--ls-warn)', marginTop: 4 }}>
-                    This key was saved for {savedHost}. Saving sends it to {host} from now on. Clear
-                    it or paste the key for {host} if it is a different service.
+                    {t('settings.keyRebindWarning', { savedHost, host })}
                   </div>
                 )}
               {!keyRevealable && settings?.api_key.saved && savedHost !== host && !keyFromEnv && (
                 <div style={{ color: 'var(--ls-warn)', marginTop: 4 }}>
-                  The saved key belongs to {savedHost} and is not sent to {host || 'this endpoint'}.
-                  Enter the key again for this endpoint.
+                  {t('settings.keyNotSentWarning', {
+                    savedHost,
+                    host: host || t('settings.thisEndpoint'),
+                  })}
                 </div>
               )}
               <div style={{ marginTop: 4 }}>
                 {keyRevealable || !settings?.api_key.saved
-                  ? 'Stored on this computer only and sent only to the endpoint above.'
-                  : 'Stored on this computer only. Open Settings in the LogSonic app to see it.'}{' '}
+                  ? t('settings.keyStoredLocal')
+                  : t('settings.keyStoredHidden')}{' '}
                 {settings?.api_key.saved && !keyFromEnv && !keyRevealable && (
                   <button
                     type="button"
                     className="underline"
                     disabled={saving}
-                    onClick={() => void save({ clear_api_key: true }, 'API key removed')}
+                    onClick={() => void save({ clear_api_key: true }, t('settings.keyRemovedToast'))}
                     style={{ color: 'var(--ls-accent-text)' }}
                   >
-                    Remove saved key
+                    {t('settings.removeSavedKey')}
                   </button>
                 )}
               </div>
@@ -993,13 +1019,13 @@ const AgentSettings: FC = () => {
                 onClick={() => setAdvancedOpen((v) => !v)}
               >
                 {advancedOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                Advanced
+                {t('settings.advanced')}
               </button>
               {advancedOpen && (
                 <div id="agent-advanced-body">
                   <div style={{ marginTop: 10 }}>
                     <span style={label} id="agent-profile-label">
-                      Prompt size
+                      {t('settings.promptSize')}
                     </span>
                     <div
                       className="flex"
@@ -1024,12 +1050,14 @@ const AgentSettings: FC = () => {
                     </div>
                     <div style={{ ...note, marginTop: 6 }} data-testid="agent-profile-help">
                       {profileFromEnv
-                        ? envNote('LOGSONIC_AGENT_PROFILE')
+                        ? envNote('LOGSONIC_AGENT_PROFILE', t)
                         : AGENT_PROFILES.find((p) => p.id === profile)?.help}
                       {status?.available && (status as { profile?: string }).profile && (
                         <>
                           {' '}
-                          The saved connection is using {(status as { profile?: string }).profile}.
+                          {t('settings.savedConnectionUsing', {
+                            profile: (status as { profile?: string }).profile,
+                          })}
                         </>
                       )}
                     </div>
@@ -1037,7 +1065,7 @@ const AgentSettings: FC = () => {
                   {settings?.reasoning !== undefined && (
                     <div style={{ marginTop: 14 }}>
                       <span style={label} id="agent-reasoning-label">
-                        Thinking
+                        {t('settings.thinking')}
                       </span>
                       <div
                         className="flex"
@@ -1062,14 +1090,14 @@ const AgentSettings: FC = () => {
                       </div>
                       <div style={{ ...note, marginTop: 6 }} data-testid="agent-reasoning-help">
                         {reasoningFromEnv
-                          ? envNote('LOGSONIC_AGENT_REASONING')
+                          ? envNote('LOGSONIC_AGENT_REASONING', t)
                           : AGENT_REASONING.find((r) => r.id === reasoning)?.help}
                       </div>
                     </div>
                   )}
                   <div style={{ marginTop: 14 }}>
                     <label htmlFor="agent-context" style={label}>
-                      Context window (tokens)
+                      {t('settings.contextWindow')}
                     </label>
                     <Input
                       id="agent-context"
@@ -1080,7 +1108,7 @@ const AgentSettings: FC = () => {
                       value={contextText}
                       onChange={(e) => setContextText(e.target.value)}
                       disabled={disabled || contextFromEnv}
-                      placeholder="Detect"
+                      placeholder={t('settings.detectPlaceholder')}
                       aria-invalid={contextInvalid}
                       style={{ marginTop: 8, maxWidth: 200 }}
                     />
@@ -1092,17 +1120,19 @@ const AgentSettings: FC = () => {
                       }}
                     >
                       {contextFromEnv
-                        ? envNote('LOGSONIC_AGENT_CONTEXT')
+                        ? envNote('LOGSONIC_AGENT_CONTEXT', t)
                         : contextInvalid
-                          ? 'Enter a whole number of tokens, or leave it empty to detect.'
-                          : 'Leave empty to detect. Set it when the server does not report its window; it tells LogSonic how much to send, and does not change the server.'}
+                          ? t('settings.contextInvalid')
+                          : t('settings.contextHint')}
                       {!contextFromEnv &&
                       (status as { context_window?: number } | null)?.context_window ? (
                         <>
                           {' '}
-                          The saved connection reports{' '}
-                          {formatTokens((status as { context_window: number }).context_window)}{' '}
-                          tokens.
+                          {t('settings.savedReports', {
+                            tokens: formatTokens(
+                              (status as { context_window: number }).context_window
+                            ),
+                          })}
                         </>
                       ) : null}
                     </div>
@@ -1115,8 +1145,8 @@ const AgentSettings: FC = () => {
           <div style={rowStyle(false)}>
             <div className="flex items-center justify-between" style={{ gap: 8 }}>
               <span style={note}>
-                Saved to <span className="ls-mono-inline">{settings?.path ?? 'agent.json'}</span>,
-                readable only by you. Environment variables win over saved values.
+                {t('settings.savedTo')} <span className="ls-mono-inline">{settings?.path ?? 'agent.json'}</span>
+                {t('settings.savedToNote')}
               </span>
               <div className="flex items-center" style={{ gap: 6, flexShrink: 0 }}>
                 <Button
@@ -1126,15 +1156,15 @@ const AgentSettings: FC = () => {
                   disabled={disabled || testing || !endpointValid || !model.trim()}
                   title={
                     !endpointValid
-                      ? `Enter an endpoint ending in ${info.suffix} first`
+                      ? t('settings.testTitleInvalid', { suffix: info.suffix })
                       : !model.trim()
-                        ? 'Enter a model first'
-                        : 'Send one short request with these fields, without saving'
+                        ? t('settings.testTitleNoModel')
+                        : t('settings.testTitle')
                   }
                   onClick={() => void runTest()}
                 >
                   {testing ? <Loader2 size={13} className="animate-spin" /> : <Zap size={13} />}
-                  {testing ? 'Testing…' : 'Test'}
+                  {testing ? t('settings.testing') : t('settings.test')}
                 </Button>
                 <Button
                   type="submit"
@@ -1150,7 +1180,7 @@ const AgentSettings: FC = () => {
                       : undefined
                   }
                 >
-                  {saving ? 'Saving…' : 'Save'}
+                  {saving ? t('settings.saving') : t('settings.save')}
                 </Button>
               </div>
             </div>
@@ -1162,7 +1192,7 @@ const AgentSettings: FC = () => {
                 style={{ ...note, gap: 6, marginTop: 8, color: 'var(--ls-ok)' }}
               >
                 <CheckCircle2 size={13} style={{ flexShrink: 0, marginTop: 2 }} />
-                <span>Saved. The agent dock uses the new settings on your next question.</span>
+                <span>{t('settings.savedNote')}</span>
               </div>
             )}
             {testResult && (
@@ -1184,9 +1214,15 @@ const AgentSettings: FC = () => {
                 )}
                 <span style={{ wordBreak: 'break-word' }}>
                   {testResult.result
-                    ? `Works: ${testResult.result.model} at ${testResult.result.host} answered in ${testResult.result.latency_ms} ms${
-                        testResult.result.reply ? ` ("${testResult.result.reply}")` : ''
-                      }.${changed ? ' Next, press Save to keep these settings.' : ''}`
+                    ? `${t('settings.testOk', {
+                        model: testResult.result.model,
+                        host: testResult.result.host,
+                        ms: testResult.result.latency_ms,
+                      })}${
+                        testResult.result.reply
+                          ? t('settings.testOkReply', { reply: testResult.result.reply })
+                          : ''
+                      }${t('settings.testOkEnd')}${changed ? t('settings.testOkChanged') : ''}`
                     : testResult.error}
                 </span>
               </div>
@@ -1198,7 +1234,7 @@ const AgentSettings: FC = () => {
       {/* MCP servers */}
       <div style={card} data-testid="agent-mcp">
         <div className="flex items-center justify-between" style={rowStyle(true)}>
-          <span style={label}>MCP servers</span>
+          <span style={label}>{t('settings.mcpServers')}</span>
           <Button
             type="button"
             size="sm"
@@ -1207,16 +1243,13 @@ const AgentSettings: FC = () => {
             disabled={mcpLoading}
           >
             {mcpLoading ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
-            Recheck
+            {t('settings.recheck')}
           </Button>
         </div>
         <div style={{ ...rowStyle(false), ...note }}>
-          The agent can call tools from other MCP servers: a ticket tracker, runbooks, deploy
-          history. Servers are added by editing <span className="ls-mono-inline">mcp.json</span> on
-          disk, not from this page, so that no web page or log line can make LogSonic start a
-          program. The format is the <span className="ls-mono-inline">mcpServers</span> format
-          Claude Desktop and Claude Code use. Edits are picked up on the next agent request, with no
-          restart.{' '}
+          {t('settings.mcpDesc1')} <span className="ls-mono-inline">mcp.json</span>{' '}
+          {t('settings.mcpDesc2')} <span className="ls-mono-inline">mcpServers</span>{' '}
+          {t('settings.mcpDesc3')}{' '}
           <a
             href={MCP_DOCS_URL}
             target="_blank"
@@ -1224,11 +1257,11 @@ const AgentSettings: FC = () => {
             className="inline-flex items-center underline"
             style={{ gap: 3, color: 'var(--ls-accent-text)' }}
           >
-            Format reference <ExternalLink size={11} />
+            {t('settings.formatReference')} <ExternalLink size={11} />
           </a>
         </div>
         <div className="flex items-center justify-between" style={rowStyle(false)}>
-          <span style={label}>Config file</span>
+          <span style={label}>{t('settings.configFile')}</span>
           <div className="flex items-center" style={{ gap: 8, minWidth: 0 }}>
             {mcpPath ? (
               <CopyableValue value={mcpPath} maxWidth={420} />
@@ -1238,7 +1271,7 @@ const AgentSettings: FC = () => {
             {isNativeShell() && settings?.mcp_config_in_storage && (
               <Button type="button" size="sm" variant="outline" onClick={reveal}>
                 <FolderOpen size={13} />
-                Show in Finder
+                {t('settings.showInFinder')}
               </Button>
             )}
           </div>
@@ -1246,15 +1279,15 @@ const AgentSettings: FC = () => {
         <div style={rowStyle(false)}>
           {mcpPath && (
             <CopyBlock
-              label={`1. Create or open the file in your editor${EDIT_SHELL[pathOS(mcpPath)]}`}
+              label={`${t('settings.mcpStep1')}${EDIT_SHELL[pathOS(mcpPath)]}`}
               value={editCommand(mcpPath)}
             />
           )}
-          <CopyBlock label="2. Add servers, then save the file" value={MCP_EXAMPLE} />
+          <CopyBlock label={t('settings.mcpStep2')} value={MCP_EXAMPLE} />
           <div style={note}>
-            3. Click Recheck. Use <span className="ls-mono-inline">tools</span> to list only the
-            tools the agent may use, and <span className="ls-mono-inline">"disabled": true</span> to
-            keep an entry without starting it. Set LOGSONIC_AGENT_MCP_CONFIG to use another file.
+            {t('settings.mcpStep3a')} <span className="ls-mono-inline">tools</span>{' '}
+            {t('settings.mcpStep3b')} <span className="ls-mono-inline">"disabled": true</span>{' '}
+            {t('settings.mcpStep3c')}
           </div>
         </div>
 
@@ -1262,7 +1295,7 @@ const AgentSettings: FC = () => {
           {mcpError ? (
             <span style={{ ...note, color: 'var(--ls-err)' }}>{mcpError}</span>
           ) : !mcp ? (
-            <span style={note}>Loading…</span>
+            <span style={note}>{t('common.loading')}</span>
           ) : (
             <>
               {mcp.config_error && (
@@ -1272,12 +1305,12 @@ const AgentSettings: FC = () => {
               )}
               {mcp.skipped && mcp.skipped.length > 0 && (
                 <div style={{ ...note, color: 'var(--ls-err)', marginBottom: 6 }}>
-                  Skipped: {mcp.skipped.join('; ')}
+                  {t('settings.mcpSkipped', { list: mcp.skipped.join('; ') })}
                 </div>
               )}
               {mcp.servers.length === 0 ? (
                 <span style={note}>
-                  {mcp.config_exists ? 'The file lists no servers.' : 'No mcp.json yet.'}
+                  {mcp.config_exists ? t('settings.fileNoServers') : t('settings.noMcpJson')}
                 </span>
               ) : (
                 <ul style={{ margin: 0, padding: 0, listStyle: 'none' }}>
@@ -1295,9 +1328,13 @@ const AgentSettings: FC = () => {
                         <span style={note}>
                           {server.transport} · {server.target}
                           {server.disabled
-                            ? ' · disabled'
+                            ? t('settings.mcpDisabled')
                             : server.connected
-                              ? ` · ${server.tools.length} ${server.tools.length === 1 ? 'tool' : 'tools'}`
+                              ? ` · ${
+                                  server.tools.length === 1
+                                    ? t('settings.toolCountOne', { count: server.tools.length })
+                                    : t('settings.toolCountMany', { count: server.tools.length })
+                                }`
                               : ''}
                         </span>
                       </div>

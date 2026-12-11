@@ -1,12 +1,15 @@
 import { Check, Copy } from 'lucide-react';
 import { FC, useState } from 'react';
 
+import { useT } from '@/lib/i18n';
+
 /** A path or id shown in mono with a copy button; lifted from the About page for the Storage page. */
 export const CopyableValue: FC<{ value: string; maxWidth?: number }> = ({
   value,
   maxWidth = 320,
 }) => {
   const [copied, setCopied] = useState(false);
+  const t = useT();
 
   const handleCopy = () => {
     navigator.clipboard.writeText(value).then(() => {
@@ -27,8 +30,8 @@ export const CopyableValue: FC<{ value: string; maxWidth?: number }> = ({
       <button
         type="button"
         onClick={handleCopy}
-        title="Copy to clipboard"
-        aria-label="Copy to clipboard"
+        title={t('settings.copyToClipboard')}
+        aria-label={t('settings.copyToClipboard')}
         style={{
           flexShrink: 0,
           background: 'none',

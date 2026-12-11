@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import { getLogs } from '@/lib/api-client';
 import { calculateRelativeDateRange } from '@/lib/date-utils';
+import { useT } from '@/lib/i18n';
 import { useSearchQueryParamsStore } from '@/stores/useSearchQueryParams';
 
 // Cap exports so we don't churn the browser on huge result sets; the user
@@ -15,6 +16,7 @@ export const LogExportButton = () => {
   const store = useSearchQueryParamsStore();
   const { toast } = useToast();
   const [isExporting, setIsExporting] = useState(false);
+  const t = useT();
 
   // Export all rows matching the current query (not just the visible page).
   // The old behavior dumped only the current page silently, which was lossy.
@@ -22,8 +24,8 @@ export const LogExportButton = () => {
     const totalCount = store.resultCount;
     if (totalCount === 0) {
       toast({
-        title: 'Nothing to export',
-        description: 'Run a search that returns at least one row.',
+        title: t('home.nothingToExport'),
+        description: t('home.nothingToExportDesc'),
         variant: 'default',
       });
       return;
@@ -60,8 +62,8 @@ export const LogExportButton = () => {
       const logs = result?.logs ?? [];
       if (logs.length === 0) {
         toast({
-          title: 'Export failed',
-          description: 'Backend returned no rows for this query.',
+          title: t('home.exportFailed'),
+          description: t('home.exportNoRowsDesc'),
           variant: 'destructive',
         });
         return;
@@ -82,20 +84,23 @@ export const LogExportButton = () => {
 
       if (totalCount > EXPORT_MAX_ROWS) {
         toast({
-          title: `Exported first ${EXPORT_MAX_ROWS.toLocaleString()} of ${totalCount.toLocaleString()} rows`,
-          description: 'Narrow the time range or query to export the remainder.',
+          title: t('home.exportCappedTitle', {
+            cap: EXPORT_MAX_ROWS.toLocaleString(),
+            total: totalCount.toLocaleString(),
+          }),
+          description: t('home.exportCappedDesc'),
           variant: 'default',
         });
       } else {
         toast({
-          title: `Exported ${logs.length.toLocaleString()} rows`,
+          title: t('home.exportedRowsTitle', { n: logs.length.toLocaleString() }),
           variant: 'default',
         });
       }
     } catch (err) {
       toast({
-        title: 'Export failed',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        title: t('home.exportFailed'),
+        description: err instanceof Error ? err.message : t('home.unknownError'),
         variant: 'destructive',
       });
     } finally {
@@ -114,6 +119,7 @@ export const LogExportButton = () => {
     store.sortBy,
     store.sortOrder,
     toast,
+    t,
   ]);
 
   return (
@@ -123,14 +129,14 @@ export const LogExportButton = () => {
       className="ls-toolbar-btn h-7 rounded-md px-2.5 flex items-center gap-1"
       onClick={handleExport}
       disabled={isExporting}
-      title="Export matching rows"
+      title={t('home.exportTitle')}
     >
       {isExporting ? (
         <Loader2 className="h-3.5 w-3.5 animate-spin" />
       ) : (
         <Download className="h-3.5 w-3.5" />
       )}
-      <span className="text-xs">{isExporting ? 'Exporting...' : 'Export'}</span>
+      <span className="text-xs">{isExporting ? t('home.exporting') : t('home.export')}</span>
     </Button>
   );
 };

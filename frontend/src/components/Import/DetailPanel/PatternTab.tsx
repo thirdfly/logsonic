@@ -1,7 +1,7 @@
 import { AlertTriangle, Check, Loader2 } from 'lucide-react';
 import { FC, useState } from 'react';
 
-import { matchRateOf } from '../hooks/useFileDetection';
+import { matchRateOf, NO_PATTERN_DETECTED } from '../hooks/useFileDetection';
 import { usePatternAlternatives } from '../hooks/usePatternAlternatives';
 import { matchColor } from '../utils/importGate';
 import { extractFields } from '../utils/patternUtils';
@@ -20,6 +20,7 @@ import {
   CommandList,
 } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { useT } from '@/lib/i18n';
 import { DEFAULT_PATTERN, useImportStore } from '@/stores/useImportStore';
 
 interface PatternTabProps {
@@ -64,6 +65,7 @@ function applySavedPattern(
 export const PatternTab: FC<PatternTabProps> = ({ file, onChangePattern }) => {
   const availablePatterns = useImportStore((s) => s.availablePatterns);
   const { alternatives, scoring } = usePatternAlternatives(file);
+  const t = useT();
   const [editing, setEditing] = useState(file.isCustomPattern);
   const [moreOpen, setMoreOpen] = useState(false);
   const [switching, setSwitching] = useState<string | null>(null);
@@ -111,12 +113,16 @@ export const PatternTab: FC<PatternTabProps> = ({ file, onChangePattern }) => {
             size={14}
             style={{ color: 'var(--ls-warn)', flexShrink: 0, marginTop: 1 }}
           />
-          <span style={{ fontSize: 12, color: 'var(--ls-warn)' }}>{file.detectionError}</span>
+          <span style={{ fontSize: 12, color: 'var(--ls-warn)' }}>
+            {file.detectionError === NO_PATTERN_DETECTED
+              ? t('import.noPatternDetected')
+              : file.detectionError}
+          </span>
         </div>
       )}
 
       <div className="ls-imp-label" style={{ marginBottom: 8 }}>
-        Selected
+        {t('import.selected')}
       </div>
       {selected ? (
         <div className={`ls-imp-card ${detected ? 'ls-imp-card--ok' : ''}`}>
@@ -138,9 +144,9 @@ export const PatternTab: FC<PatternTabProps> = ({ file, onChangePattern }) => {
               {switching ? (
                 <Loader2 size={12} className="animate-spin" />
               ) : detected ? (
-                `${rate}% match`
+                t('import.matchRate', { rate })
               ) : (
-                'not tested'
+                t('import.notTested')
               )}
             </span>
           </div>
@@ -176,19 +182,19 @@ export const PatternTab: FC<PatternTabProps> = ({ file, onChangePattern }) => {
         </div>
       ) : (
         <div className="ls-imp-card" style={{ fontSize: 12.5, color: 'var(--ls-text-3)' }}>
-          No pattern yet — pick one below or write your own.
+          {t('import.noPatternYet')}
         </div>
       )}
 
       <div className="ls-imp-label flex items-center" style={{ gap: 8, margin: '16px 0 4px' }}>
-        Alternatives
+        {t('import.alternatives')}
         {scoring && (
           <Loader2 size={11} className="animate-spin" style={{ color: 'var(--ls-text-4)' }} />
         )}
       </div>
       {alternatives.length === 0 ? (
         <div style={{ padding: '6px 10px', fontSize: 12, color: 'var(--ls-text-3)' }}>
-          {scoring ? 'Testing saved patterns…' : 'No other saved pattern matches this file.'}
+          {scoring ? t('import.testingSaved') : t('import.noAlternatives')}
         </div>
       ) : (
         alternatives.slice(0, MAX_ALTERNATIVES).map(({ pattern, match }) => (
@@ -234,14 +240,14 @@ export const PatternTab: FC<PatternTabProps> = ({ file, onChangePattern }) => {
         <Popover open={moreOpen} onOpenChange={setMoreOpen}>
           <PopoverTrigger asChild>
             <button type="button" className="ls-imp-link" style={{ fontSize: 12 }}>
-              More patterns →
+              {t('import.morePatterns')}
             </button>
           </PopoverTrigger>
           <PopoverContent align="start" className="w-[320px] p-0">
             <Command>
-              <CommandInput placeholder="Search patterns…" className="h-9" autoFocus />
+              <CommandInput placeholder={t('import.searchPatterns')} className="h-9" autoFocus />
               <CommandList>
-                <CommandEmpty>No pattern found.</CommandEmpty>
+                <CommandEmpty>{t('import.noPatternFound')}</CommandEmpty>
                 <CommandGroup className="max-h-[240px] overflow-auto">
                   {availablePatterns
                     .filter((p) => p.name !== DEFAULT_PATTERN.name)
@@ -275,7 +281,7 @@ export const PatternTab: FC<PatternTabProps> = ({ file, onChangePattern }) => {
           style={{ fontSize: 12 }}
           onClick={() => setEditing(true)}
         >
-          Write custom pattern →
+          {t('import.writeCustom')}
         </button>
       </div>
     </div>

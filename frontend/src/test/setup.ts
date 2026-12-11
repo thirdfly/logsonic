@@ -1,5 +1,11 @@
 import "@testing-library/jest-dom/vitest";
 
+import { useLocaleStore } from "@/lib/i18n/useLocaleStore";
+
+// Existing tests assert against the English copy. The app now defaults to
+// Chinese for first-time users, so pin tests to English here.
+useLocaleStore.setState({ locale: "en" });
+
 // Provide a full localStorage mock for Zustand's persist middleware.
 // jsdom's localStorage implementation is incomplete in some versions.
 const store: Record<string, string> = {};

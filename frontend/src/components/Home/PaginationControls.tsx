@@ -2,6 +2,9 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useSearchQueryParamsStore } from '@/stores/useSearchQueryParams';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
+
+import { useT } from '@/lib/i18n';
+
 interface PaginationControlsProps {
 
   onPageChange: (page: number) => void;
@@ -15,6 +18,7 @@ export const PaginationControls = ({
   pageSizeOptions = [10, 25, 50, 100],
 }: PaginationControlsProps) => {
   const store = useSearchQueryParamsStore();
+  const t = useT();
 
 
   const startItem = (store.currentPage - 1) * store.pageSize + 1;
@@ -43,7 +47,7 @@ export const PaginationControls = ({
     >
       <div className="flex min-w-0 items-center justify-between gap-2 sm:justify-start">
         <span className="whitespace-nowrap">
-          Rows{' '}
+          {t('home.rowsPrefix')}{' '}
           <b
             style={{
               color: 'var(--ls-text)',
@@ -55,7 +59,7 @@ export const PaginationControls = ({
             –
             {endItem}
           </b>{' '}
-          of{' '}
+          {t('home.rowsOf')}{' '}
           <b
             style={{
               color: 'var(--ls-text)',
@@ -65,10 +69,11 @@ export const PaginationControls = ({
           >
             {store.resultCount.toLocaleString()}
           </b>
+          {t('home.rowsSuffix')}
         </span>
         <span aria-hidden style={{ width: 1, height: 14, background: 'var(--ls-border)' }} />
         <div className="flex shrink-0 items-center gap-1">
-          <span>Show</span>
+          <span>{t('home.showLabel')}</span>
           <Select
             value={store.pageSize.toString()}
             onValueChange={handlePageSizeChange}
@@ -95,7 +100,7 @@ export const PaginationControls = ({
               ))}
             </SelectContent>
           </Select>
-          <span className="hidden sm:inline">per page</span>
+          <span className="hidden sm:inline">{t('home.perPage')}</span>
         </div>
       </div>
 
@@ -107,7 +112,7 @@ export const PaginationControls = ({
           style={navBtn(store.currentPage === 1)}
           onClick={() => onPageChange(1)}
           disabled={store.currentPage === 1}
-          aria-label="First page"
+          aria-label={t('home.firstPage')}
         >
           <ChevronsLeft className="h-3.5 w-3.5" />
         </Button>
@@ -118,7 +123,7 @@ export const PaginationControls = ({
           style={navBtn(store.currentPage === 1)}
           onClick={() => onPageChange(store.currentPage - 1)}
           disabled={store.currentPage === 1}
-          aria-label="Previous page"
+          aria-label={t('home.previousPage')}
         >
           <ChevronLeft className="h-3.5 w-3.5" />
         </Button>
@@ -127,14 +132,15 @@ export const PaginationControls = ({
           className="mx-2"
           style={{ fontSize: 11.5, color: 'var(--ls-text-2)', fontVariantNumeric: 'tabular-nums' }}
         >
-          Page{' '}
+          {t('home.pagePrefix')}{' '}
           <b style={{ color: 'var(--ls-text)', fontWeight: 500, fontFamily: 'var(--ls-font-mono)' }}>
             {store.currentPage}
           </b>{' '}
-          of{' '}
+          {t('home.pageOf')}{' '}
           <b style={{ color: 'var(--ls-text)', fontWeight: 500, fontFamily: 'var(--ls-font-mono)' }}>
             {totalPages || 1}
           </b>
+          {t('home.pageSuffix')}
         </span>
 
         <Button
@@ -144,7 +150,7 @@ export const PaginationControls = ({
           style={navBtn(store.currentPage >= totalPages)}
           onClick={() => onPageChange(store.currentPage + 1)}
           disabled={store.currentPage >= totalPages}
-          aria-label="Next page"
+          aria-label={t('home.nextPage')}
         >
           <ChevronRight className="h-3.5 w-3.5" />
         </Button>
@@ -155,7 +161,7 @@ export const PaginationControls = ({
           style={navBtn(store.currentPage >= totalPages)}
           onClick={() => onPageChange(totalPages)}
           disabled={store.currentPage >= totalPages}
-          aria-label="Last page"
+          aria-label={t('home.lastPage')}
         >
           <ChevronsRight className="h-3.5 w-3.5" />
         </Button>

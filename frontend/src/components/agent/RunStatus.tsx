@@ -4,6 +4,8 @@ import type { AgentTurn } from '@/stores/useAgentStore';
 
 import { useAgentRun } from '@/lib/agent-run';
 import { liveActivity } from '@/lib/agent-turns';
+import { translate, useT } from '@/lib/i18n';
+import { useLocaleStore } from '@/lib/i18n/useLocaleStore';
 
 export const STALL_HINT_MS = 20_000;
 
@@ -14,18 +16,25 @@ export function runStatusParts(
   waitingForApproval: boolean,
   lastEventAt: number
 ): { activity: string; elapsed: string; round: string; rate: string; stalled: boolean } {
+  const t = (key: string, vars?: Record<string, string | number>) =>
+    translate(useLocaleStore.getState().locale, key, vars);
   const seconds = Math.max(0, Math.floor((now - turn.startedAt) / 1000));
   const running = turn.items.some((item) => item.kind === 'step' && item.step.status === 'running');
   return {
     activity: liveActivity(turn, waitingForApproval),
-    elapsed: seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`,
+    elapsed:
+      seconds < 60
+        ? t('agent.elapsedSec', { count: seconds })
+        : t('agent.elapsedMin', { min: Math.floor(seconds / 60), sec: seconds % 60 }),
     round:
       turn.round !== undefined
-        ? `round ${turn.round + 1}${turn.maxRounds ? ` of ${turn.maxRounds}` : ''}`
+        ? turn.maxRounds
+          ? t('agent.roundOf', { round: turn.round + 1, max: turn.maxRounds })
+          : t('agent.roundOnly', { round: turn.round + 1 })
         : '',
     rate:
       turn.lastRate && turn.lastRate > 0
-        ? `${turn.lastRate.toFixed(turn.lastRate < 10 ? 1 : 0)} tokens/s`
+        ? t('agent.tokensPerSec', { rate: turn.lastRate.toFixed(turn.lastRate < 10 ? 1 : 0) })
         : '',
     stalled:
       !waitingForApproval &&
@@ -37,6 +46,7 @@ export function runStatusParts(
 
 /** One quiet line that always says what the running turn is doing. */
 export function RunStatus({ turn }: { turn: AgentTurn }) {
+  const t = useT();
   const waiting = useAgentRun((state) => Boolean(state.approval));
   const lastEventAt = useAgentRun((state) => state.lastEventAt);
   const [now, setNow] = useState(() => Date.now());
@@ -57,13 +67,9 @@ export function RunStatus({ turn }: { turn: AgentTurn }) {
         {meta}
       </span>
       <kbd className="ls-run-esc" aria-hidden="true">
-        Esc to stop
+        {t('agent.escToStop')}
       </kbd>
-      {parts.stalled && (
-        <p className="ls-run-hint">
-          Still waiting for the model. A local model can take a while to start its first reply.
-        </p>
-      )}
+      {parts.stalled && <p className="ls-run-hint">{t('agent.stallHint')}</p>}
     </div>
   );
 }

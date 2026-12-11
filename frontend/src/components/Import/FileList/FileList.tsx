@@ -7,6 +7,8 @@ import { FileRow } from './FileRow';
 
 import type { ImportFile, Pattern } from '../types';
 
+import { useT } from '@/lib/i18n';
+
 interface FileListProps {
   files: ImportFile[];
   selectedId: string | null;
@@ -36,6 +38,7 @@ export const FileList: FC<FileListProps> = ({
 }) => {
   const [applied, setApplied] = useState<string | null>(null);
   const { input, browse, over, dropHandlers } = useFilePicker(onAddFiles);
+  const t = useT();
   const detected = files.filter((f) => f.detectionStatus === 'detected').length;
   const failed = files.filter((f) => f.detectionStatus === 'failed').length;
   const busy = files.length - detected - failed;
@@ -51,20 +54,20 @@ export const FileList: FC<FileListProps> = ({
   return (
     <section
       className={`ls-imp-pane${over ? ' ls-imp-pane--over' : ''}`}
-      aria-label="Files"
+      aria-label={t('import.filesAria')}
       {...dropHandlers}
     >
       {input}
       <div className="ls-imp-pane-head" style={{ padding: '12px 14px 9px' }}>
-        <span className="ls-imp-label">Files</span>
+        <span className="ls-imp-label">{t('import.files')}</span>
         <span className="ls-imp-mono" style={{ fontSize: 11.5, color: 'var(--ls-text-3)' }}>
           {files.length}
         </span>
         <button
           type="button"
           className="ls-imp-cfg-btn ml-auto"
-          title="Add more files (or drop them onto this list)"
-          aria-label="Add files"
+          title={t('import.addMoreTitle')}
+          aria-label={t('import.addFilesAria')}
           onClick={browse}
         >
           <Plus size={13} />
@@ -72,8 +75,8 @@ export const FileList: FC<FileListProps> = ({
         <button
           type="button"
           className="ls-imp-cfg-btn"
-          title="Re-detect all files"
-          aria-label="Re-detect all files"
+          title={t('import.redetectTitle')}
+          aria-label={t('import.redetectTitle')}
           onClick={onRedetectAll}
           disabled={busy > 0}
         >
@@ -84,12 +87,16 @@ export const FileList: FC<FileListProps> = ({
           re-detect button for the rail's width. */}
       <div className="flex flex-wrap" style={{ gap: 6, padding: '9px 14px 0' }}>
         {busy > 0 ? (
-          <span className="ls-imp-count ls-imp-count--busy">{busy} detecting</span>
+          <span className="ls-imp-count ls-imp-count--busy">
+            {t('import.countDetecting', { count: busy })}
+          </span>
         ) : (
-          <span className="ls-imp-count">{detected} detected</span>
+          <span className="ls-imp-count">{t('import.countDetected', { count: detected })}</span>
         )}
         {failed > 0 && (
-          <span className="ls-imp-count ls-imp-count--warn">{failed} need attention</span>
+          <span className="ls-imp-count ls-imp-count--warn">
+            {t('import.countNeedAttention', { count: failed })}
+          </span>
         )}
       </div>
 
@@ -110,7 +117,7 @@ export const FileList: FC<FileListProps> = ({
         <div className="ls-imp-pane-foot" style={{ padding: '9px 14px' }}>
           {applied === batchPattern.name && !batchUseful ? (
             <span style={{ fontSize: 11.5, color: 'var(--ls-ok)' }}>
-              ✓ Applied {batchPattern.name} to all {files.length} files
+              {t('import.appliedToAll', { name: batchPattern.name, count: files.length })}
             </span>
           ) : (
             <button
@@ -122,7 +129,7 @@ export const FileList: FC<FileListProps> = ({
                 setApplied(batchPattern.name);
               }}
             >
-              Apply {batchPattern.name} to all {files.length} files
+              {t('import.applyToAll', { name: batchPattern.name, count: files.length })}
             </button>
           )}
         </div>

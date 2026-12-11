@@ -19,6 +19,7 @@ import { LogViewerSkeleton } from '@/components/Home/LogViewer/LogViewerSkeleton
 import { Resizer } from '@/components/Home/Resizer';
 import { useFitRangeToData, useHasDataOutsideRange } from '@/hooks/useFitRangeToData';
 import { useSearchParser } from '@/hooks/useSearchParser.tsx';
+import { useT } from '@/lib/i18n';
 import { ColorRule, useColorRuleStore } from '@/stores/useColorRuleStore';
 import { useSearchQueryParamsStore } from '@/stores/useSearchQueryParams';
 import React from 'react';
@@ -220,6 +221,7 @@ async function deleteSelectedLogs(logs: LogData[]): Promise<void> {
 export const LogViewerTable = React.forwardRef((props, ref) => {
 
   const store = useSearchQueryParamsStore();
+  const t = useT();
   const { logData, isLoading } = useLogResultStore();
   const liveEnabled = useLiveLogStore(isLiveDataAvailable);
   const liveRows = useLiveLogStore(state => state.rows);
@@ -675,7 +677,7 @@ export const LogViewerTable = React.forwardRef((props, ref) => {
               {store.sortBy === column && (
                 <span
                   className="inline-flex items-center text-slate-500"
-                  aria-label={`Sorted ${store.sortOrder === 'asc' ? 'ascending' : 'descending'}`}
+                  aria-label={store.sortOrder === 'asc' ? t('home.sortedAscending') : t('home.sortedDescending')}
                 >
                   {store.sortOrder === 'asc' ? (
                     <ArrowUp className="h-3.5 w-3.5" />
@@ -911,8 +913,8 @@ export const LogViewerTable = React.forwardRef((props, ref) => {
       
       // Show success toast
       toast({
-        title: "Logs deleted",
-        description: `${selectedLogs.length} log(s) have been successfully deleted.`,
+        title: t('home.logsDeletedTitle'),
+        description: t('home.logsDeletedDesc', { n: selectedLogs.length }),
         variant: "default",
       });
       
@@ -928,8 +930,8 @@ export const LogViewerTable = React.forwardRef((props, ref) => {
       setDeleteDialogOpen(false);
     } catch (error) {
       toast({
-        title: "Error",
-        description: `Failed to delete logs: ${error.message}`,
+        title: t('home.errorTitle'),
+        description: t('home.deleteFailedDesc', { msg: error.message }),
         variant: "destructive",
       });
     } finally {
@@ -1049,15 +1051,15 @@ export const LogViewerTable = React.forwardRef((props, ref) => {
         switch (rule.operator) {
           case 'eq': operatorSymbol = '=='; break;
           case 'neq': operatorSymbol = '!='; break;
-          case 'contains': operatorSymbol = 'contains'; break;
-          case 'exists': operatorSymbol = 'exists'; break;
-          case 'regex': operatorSymbol = 'matches regex'; break;
+          case 'contains': operatorSymbol = t('home.ruleOpContains'); break;
+          case 'exists': operatorSymbol = t('home.ruleOpExists'); break;
+          case 'regex': operatorSymbol = t('home.ruleOpRegex'); break;
           default: operatorSymbol = rule.operator;
         }
-        
-        const tooltip = rule.operator === 'exists' 
-          ? `Rule: ${rule.field} exists` 
-          : `Rule: ${rule.field} ${operatorSymbol} "${rule.value}"`;
+
+        const tooltip = rule.operator === 'exists'
+          ? t('home.ruleTooltipExists', { field: rule.field })
+          : t('home.ruleTooltipOp', { field: rule.field, op: operatorSymbol, value: rule.value });
         
         // Update the result with the color class and tooltip
         result.colorClass = isSelected ? `${rule.color} selected-rule` : rule.color;
@@ -1072,7 +1074,7 @@ export const LogViewerTable = React.forwardRef((props, ref) => {
     // No match - return base result
     if (cacheKey) setBoundedStyleCacheEntry(styleCache.current, cacheKey, result);
     return result;
-  }, [activeColorRules]);
+  }, [activeColorRules, t]);
 
   if (isTableLoading) {
     return (
@@ -1086,8 +1088,8 @@ export const LogViewerTable = React.forwardRef((props, ref) => {
       if (liveEnabled) {
         return (
           <div className="flex flex-col items-center justify-center h-64 gap-2">
-            <p className="text-sm" style={{ color: 'var(--ls-text-2)' }}>Waiting for live rows.</p>
-            <p className="text-xs" style={{ color: 'var(--ls-text-4)' }}>Start a tail source from the CLI.</p>
+            <p className="text-sm" style={{ color: 'var(--ls-text-2)' }}>{t('home.waitingForLiveRows')}</p>
+            <p className="text-xs" style={{ color: 'var(--ls-text-4)' }}>{t('home.startTailHint')}</p>
           </div>
         );
       }
@@ -1124,7 +1126,7 @@ export const LogViewerTable = React.forwardRef((props, ref) => {
                   marginBottom: 8,
                 }}
               >
-                No logs yet
+                {t('home.noLogsYet')}
               </h3>
               <p
                 style={{
@@ -1134,7 +1136,7 @@ export const LogViewerTable = React.forwardRef((props, ref) => {
                   marginBottom: 20,
                 }}
               >
-                Your index is empty. Import a log file to start searching.
+                {t('home.emptyIndexHint')}
               </p>
 
               <div className="flex items-center justify-center gap-2">
@@ -1155,7 +1157,7 @@ export const LogViewerTable = React.forwardRef((props, ref) => {
                   onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--ls-accent)')}
                 >
                   <Upload size={13} />
-                  <span>Import logs</span>
+                  <span>{t('home.importLogs')}</span>
                 </Button>
               </div>
 
@@ -1173,7 +1175,7 @@ export const LogViewerTable = React.forwardRef((props, ref) => {
                     letterSpacing: '0.05em',
                   }}
                 >
-                  Supported:
+                  {t('home.supportedLabel')}
                 </span>
                 {['.log', '.txt', '.json', '.jsonl'].map((s) => (
                   <span
@@ -1200,17 +1202,17 @@ export const LogViewerTable = React.forwardRef((props, ref) => {
       const totalIndexed = systemInfo?.storage_info?.total_log_entries ?? 0;
       return (
         <div className="flex flex-col items-center justify-center h-64 gap-3">
-          <p className="text-muted-foreground">No logs match the current filters.</p>
+          <p className="text-muted-foreground">{t('home.noLogsMatch')}</p>
           {hasDataOutsideRange && (
             <Button
               variant="outline"
               size="sm"
               onClick={fitRangeToData}
               className="gap-1.5"
-              title="Snap the time range to the span of indexed log data"
+              title={t('home.fitRangeTitle')}
             >
               <Maximize2 className="h-3.5 w-3.5" />
-              Fit time range to {totalIndexed.toLocaleString()} indexed logs
+              {t('home.fitRangeToIndexed', { n: totalIndexed.toLocaleString() })}
             </Button>
           )}
         </div>
@@ -1311,7 +1313,7 @@ export const LogViewerTable = React.forwardRef((props, ref) => {
             <span className="flex items-center justify-center bg-blue-100 text-blue-700 rounded-full h-6 w-6 mr-2">
               {selectedRowsCount}
             </span>
-            <span>row{selectedRowsCount > 1 ? 's' : ''} selected</span>
+            <span>{selectedRowsCount > 1 ? t('home.rowsSelectedMany') : t('home.rowsSelectedOne')}</span>
           </div>
           
           <AlertDialog open={deleteDialogOpen} onOpenChange={handleAlertOpenChange}>
@@ -1320,28 +1322,29 @@ export const LogViewerTable = React.forwardRef((props, ref) => {
                 variant="destructive" 
                 size="sm" 
                 className="text-white bg-red-600 hover:bg-red-700 flex items-center space-x-1 px-3"
-                aria-label="Delete selected logs"
+                aria-label={t('home.deleteSelectedAria')}
               >
                 <Trash2 className="h-4 w-4 mr-1" />
-                <span>Delete</span>
+                <span>{t('home.delete')}</span>
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Delete Selected Logs</AlertDialogTitle>
+                <AlertDialogTitle>{t('home.deleteSelectedTitle')}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This action will permanently delete {selectedRowsCount} selected log{selectedRowsCount > 1 ? 's' : ''} from storage. 
-                  This action cannot be undone.
+                  {selectedRowsCount > 1
+                    ? t('home.deleteConfirmMany', { n: selectedRowsCount })
+                    : t('home.deleteConfirmOne', { n: selectedRowsCount })}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel className="border-slate-200 text-slate-700">Cancel</AlertDialogCancel>
+                <AlertDialogCancel className="border-slate-200 text-slate-700">{t('home.cancel')}</AlertDialogCancel>
                 <AlertDialogAction 
                   className="bg-red-600 hover:bg-red-700 text-white" 
                   onClick={handleDeleteLogs}
                   disabled={isDeleting}
                 >
-                  {isDeleting ? "Deleting..." : "Delete Logs"}
+                  {isDeleting ? t('home.deleting') : t('home.deleteLogs')}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>

@@ -27,6 +27,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/use-toast';
 import { getGrokPatterns } from '@/lib/api-client';
 import { apiErrorMessage } from '@/lib/api-errors';
+import { useT } from '@/lib/i18n';
 import { formatBytes } from '@/lib/utils';
 import { refreshAfterMutation } from '@/stores/useSourcesStore';
 import { useWatchesStore } from '@/stores/useWatchesStore';
@@ -37,25 +38,6 @@ const mono: React.CSSProperties = {
   fontVariantNumeric: 'tabular-nums',
 };
 const basename = (p: string) => p.split('/').filter(Boolean).pop() ?? p;
-
-const stateLabel = (f: WatchFile): string => {
-  switch (f.state) {
-    case 'following':
-      return 'following';
-    case 'ingesting':
-      return 'reading…';
-    case 'pending':
-      return 'waiting';
-    case 'done':
-      return 'imported (compressed, not followed)';
-    case 'skipped':
-      return 'skipped';
-    case 'error':
-      return 'error';
-    default:
-      return f.state;
-  }
-};
 
 const stateColor = (f: WatchFile): string => {
   switch (f.state) {
@@ -82,6 +64,25 @@ const settledCount = (w: Watch): number =>
  */
 const WatchesSettings: FC = () => {
   const { toast } = useToast();
+  const t = useT();
+  const stateLabel = (f: WatchFile): string => {
+    switch (f.state) {
+      case 'following':
+        return t('settings.stateFollowing');
+      case 'ingesting':
+        return t('settings.stateIngesting');
+      case 'pending':
+        return t('settings.statePending');
+      case 'done':
+        return t('settings.stateDone');
+      case 'skipped':
+        return t('settings.stateSkipped');
+      case 'error':
+        return t('settings.stateError');
+      default:
+        return f.state;
+    }
+  };
   const {
     watches,
     loaded,
@@ -144,12 +145,15 @@ const WatchesSettings: FC = () => {
       });
       settledRef.current[created.id] = 0;
       toast({
-        title: `Watching ${basename(created.dir)}`,
-        description: `${created.glob} files will appear under watch.${basename(created.dir)}.…`,
+        title: t('settings.watchingToast', { name: basename(created.dir) }),
+        description: t('settings.watchingDesc', {
+          glob: created.glob ?? '',
+          name: basename(created.dir),
+        }),
       });
       setForm({ dir: '', glob: '*.log', pattern: '', recursive: false });
     } catch (err) {
-      setFormError(apiErrorMessage(err, 'Could not create the watch.'));
+      setFormError(apiErrorMessage(err, t('settings.createWatchError')));
     } finally {
       setCreating(false);
     }
@@ -159,11 +163,15 @@ const WatchesSettings: FC = () => {
     setBusy(w.id);
     try {
       const next = w.paused ? await resumeWatch(w.id) : await pauseWatch(w.id);
-      toast({ title: next.paused ? `Paused ${basename(w.dir)}` : `Resumed ${basename(w.dir)}` });
+      toast({
+        title: next.paused
+          ? t('settings.pausedToast', { name: basename(w.dir) })
+          : t('settings.resumedToast', { name: basename(w.dir) }),
+      });
     } catch (err) {
       toast({
-        title: 'Could not change the watch',
-        description: apiErrorMessage(err, 'Try again.'),
+        title: t('settings.toggleError'),
+        description: apiErrorMessage(err, t('settings.tryAgainDot')),
         variant: 'destructive',
       });
     } finally {
@@ -180,13 +188,13 @@ const WatchesSettings: FC = () => {
       await deleteWatch(w.id);
       delete settledRef.current[w.id];
       toast({
-        title: `Stopped watching ${basename(w.dir)}`,
-        description: 'Rows already indexed stay.',
+        title: t('settings.stoppedWatchingToast', { name: basename(w.dir) }),
+        description: t('settings.rowsStay'),
       });
     } catch (err) {
       toast({
-        title: 'Could not delete the watch',
-        description: apiErrorMessage(err, 'Try again.'),
+        title: t('settings.deleteWatchError'),
+        description: apiErrorMessage(err, t('settings.tryAgainDot')),
         variant: 'destructive',
       });
     } finally {
@@ -198,22 +206,22 @@ const WatchesSettings: FC = () => {
     <SettingsLayout>
       <div style={{ marginBottom: 4 }}>
         <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: 'var(--ls-text)' }}>
-          Watched folders
+          {t('settings.navWatches')}
         </h2>
         <p style={{ margin: '4px 0 14px', fontSize: 12.5, color: 'var(--ls-text-2)' }}>
-          Files that appear in a watched folder are read on their own and followed as they grow.
+          {t('settings.watchesDesc')}
         </p>
       </div>
 
       {/* Add */}
       <div style={settingsCard} data-testid="watch-form">
         <div className="flex items-center justify-between" style={settingsRow(true)}>
-          <span style={settingsLabel}>Folder</span>
+          <span style={settingsLabel}>{t('settings.folder')}</span>
           {/* A text input on purpose: a browser directory picker returns
               files, not a path the server could watch. The Mac app's
               native picker is macos-b2. */}
           <Input
-            aria-label="Folder to watch"
+            aria-label={t('settings.folderAria')}
             placeholder="/absolute/path/to/logs"
             value={form.dir}
             onChange={(e) => setForm({ ...form, dir: e.target.value })}
@@ -221,18 +229,18 @@ const WatchesSettings: FC = () => {
           />
         </div>
         <div className="flex items-center justify-between" style={settingsRow(false)}>
-          <span style={settingsLabel}>Files matching</span>
+          <span style={settingsLabel}>{t('settings.filesMatchingLabel')}</span>
           <Input
-            aria-label="File name pattern"
+            aria-label={t('settings.filePatternAria')}
             value={form.glob ?? ''}
             onChange={(e) => setForm({ ...form, glob: e.target.value })}
             style={{ width: 160, ...mono }}
           />
         </div>
         <div className="flex items-center justify-between" style={settingsRow(false)}>
-          <span style={settingsLabel}>Parse with</span>
+          <span style={settingsLabel}>{t('settings.parseWith')}</span>
           <select
-            aria-label="Log pattern"
+            aria-label={t('settings.patternAria')}
             value={form.pattern ?? ''}
             onChange={(e) => setForm({ ...form, pattern: e.target.value })}
             className="rounded border px-2 py-1 text-[12.5px]"
@@ -243,7 +251,7 @@ const WatchesSettings: FC = () => {
               maxWidth: 320,
             }}
           >
-            <option value="">Auto-detect per file</option>
+            <option value="">{t('settings.autoDetectPerFile')}</option>
             {patterns.map((p) => (
               <option key={p} value={p}>
                 {p}
@@ -252,9 +260,9 @@ const WatchesSettings: FC = () => {
           </select>
         </div>
         <div className="flex items-center justify-between" style={settingsRow(false)}>
-          <span style={settingsLabel}>Include subfolders</span>
+          <span style={settingsLabel}>{t('settings.includeSubfolders')}</span>
           <Checkbox
-            aria-label="Include subfolders"
+            aria-label={t('settings.includeSubfolders')}
             checked={!!form.recursive}
             onCheckedChange={(v) => setForm({ ...form, recursive: v === true })}
           />
@@ -264,12 +272,12 @@ const WatchesSettings: FC = () => {
           style={{ ...settingsRow(false), ...settingsNote }}
         >
           <span>
-            Rows will appear under sources named{' '}
-            <code style={mono}>watch.{dirBase}.&lt;file&gt;</code>. Up to 100 files per folder; a
-            file is read from where it was last left after a restart.
+            {t('settings.rowsUnderSources')}{' '}
+            <code style={mono}>watch.{dirBase}.&lt;file&gt;</code>
+            {t('settings.rowsUnderEnd')}
           </span>
           <Button size="sm" onClick={() => void submit()} disabled={!canSubmit}>
-            {creating ? 'Starting…' : 'Watch folder'}
+            {creating ? t('settings.starting') : t('settings.watchFolder')}
           </Button>
         </div>
         {formError && (
@@ -283,13 +291,13 @@ const WatchesSettings: FC = () => {
         <p style={{ ...settingsNote, color: 'var(--ls-err)', marginBottom: 14 }}>
           {error}{' '}
           <button type="button" className="underline" onClick={() => void fetchWatches()}>
-            Try again
+            {t('settings.tryAgain')}
           </button>
         </p>
       )}
 
       {loaded && !error && watches.length === 0 && (
-        <p style={{ ...settingsNote, padding: '4px 2px 14px' }}>No folders watched yet.</p>
+        <p style={{ ...settingsNote, padding: '4px 2px 14px' }}>{t('settings.noFoldersYet')}</p>
       )}
 
       {watches.map((w) => (
@@ -307,7 +315,7 @@ const WatchesSettings: FC = () => {
               >
                 {w.dir}
               </span>
-              {w.paused && <span style={settingsNote}>paused</span>}
+              {w.paused && <span style={settingsNote}>{t('settings.pausedLabel')}</span>}
             </div>
             <div className="flex items-center" style={{ gap: 4, flexShrink: 0 }}>
               <Button
@@ -318,7 +326,7 @@ const WatchesSettings: FC = () => {
                 disabled={busy === w.id}
               >
                 {w.paused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
-                {w.paused ? 'Resume' : 'Pause'}
+                {w.paused ? t('settings.resume') : t('settings.pause')}
               </Button>
               <Button
                 size="sm"
@@ -327,18 +335,22 @@ const WatchesSettings: FC = () => {
                 onClick={() => setConfirmDelete(w)}
                 disabled={busy === w.id}
               >
-                Delete
+                {t('common.delete')}
               </Button>
             </div>
           </div>
           <div style={{ ...settingsRow(false), ...settingsNote }}>
-            Files matching <code style={mono}>{w.glob}</code>, parsed with{' '}
-            {w.pattern ? <code style={mono}>{w.pattern}</code> : 'auto-detection'}
-            {w.recursive ? ', including subfolders' : ''}.
+            {t('settings.watchDescMatch')} <code style={mono}>{w.glob}</code>
+            {t('settings.watchDescParse')}{' '}
+            {w.pattern ? <code style={mono}>{w.pattern}</code> : t('settings.autoDetection')}
+            {w.recursive ? t('settings.inclSubfolders') : ''}
+            {t('settings.watchDescEnd')}
             {w.error && <span style={{ color: 'var(--ls-err)' }}> {w.error}</span>}
           </div>
           {w.files.length === 0 && (
-            <div style={{ ...settingsRow(false), ...settingsNote }}>No matching files yet.</div>
+            <div style={{ ...settingsRow(false), ...settingsNote }}>
+              {t('settings.noMatchingFiles')}
+            </div>
           )}
           {w.files.map((f) => (
             <div
@@ -375,28 +387,29 @@ const WatchesSettings: FC = () => {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              Stop watching {confirmDelete ? basename(confirmDelete.dir) : ''}?
+              {t('settings.stopWatchingConfirm', {
+                name: confirmDelete ? basename(confirmDelete.dir) : '',
+              })}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {confirmDelete && (
                 <>
-                  {confirmDelete.files.filter((f) => f.state === 'following').length} file
                   {confirmDelete.files.filter((f) => f.state === 'following').length === 1
-                    ? ''
-                    : 's'}{' '}
-                  will stop being followed. Rows already indexed stay, and their sources stay in the
-                  Sources panel.
+                    ? t('settings.stopFollowingOne')
+                    : t('settings.stopFollowingMany', {
+                        count: confirmDelete.files.filter((f) => f.state === 'following').length,
+                      })}
                 </>
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               className="ls-danger-action text-white"
               onClick={() => void remove()}
             >
-              Stop watching
+              {t('settings.stopWatchingAction')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

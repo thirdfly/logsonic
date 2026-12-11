@@ -1,7 +1,7 @@
 import { ArrowLeft, Loader2, X } from 'lucide-react';
 import { FC, Fragment, useCallback, useRef, useState } from 'react';
 
-import { matchRateOf } from '../hooks/useFileDetection';
+import { matchRateOf, NO_PATTERN_DETECTED } from '../hooks/useFileDetection';
 import { fieldTones } from '../utils/fieldTone';
 import { COMMON_GROK_PATTERNS } from '../utils/grokTokens';
 import { matchColor } from '../utils/importGate';
@@ -10,6 +10,7 @@ import { extractFields } from '../utils/patternUtils';
 import type { ImportFile, Pattern } from '../types';
 
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { useT } from '@/lib/i18n';
 import { DEFAULT_PATTERN, useImportStore } from '@/stores/useImportStore';
 
 // Syntax echo of a grok string: braces / token name / ':' / field / literal.
@@ -65,57 +66,60 @@ const TokenChip: FC<{
   selected?: boolean;
   onClick: () => void;
   onDelete?: () => void;
-}> = ({ name, keyName, description, custom, selected, onClick, onDelete }) => (
-  <TooltipProvider delayDuration={300}>
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span
-          className={`ls-imp-token${custom ? ' ls-imp-token--custom' : ''}${selected ? ' ls-imp-token--selected' : ''}`}
-          draggable
-          role="button"
-          tabIndex={0}
-          onDragStart={(e) => {
-            e.dataTransfer.setData('text/plain', `%{${name}:${keyName}}`);
-            e.dataTransfer.effectAllowed = 'copy';
-          }}
-          onClick={onClick}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              onClick();
-            }
-          }}
-        >
-          {name}
-          {custom && onDelete && (
-            <button
-              type="button"
-              aria-label={`Remove token ${name}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                onDelete();
-              }}
-              style={{
-                display: 'inline-flex',
-                background: 'transparent',
-                border: 0,
-                color: 'inherit',
-                cursor: 'pointer',
-                padding: 0,
-              }}
-            >
-              <X size={10} />
-            </button>
-          )}
-        </span>
-      </TooltipTrigger>
-      <TooltipContent side="top">
-        <p className="font-semibold">{name}</p>
-        <p className="text-xs font-mono">{description}</p>
-      </TooltipContent>
-    </Tooltip>
-  </TooltipProvider>
-);
+}> = ({ name, keyName, description, custom, selected, onClick, onDelete }) => {
+  const t = useT();
+  return (
+    <TooltipProvider delayDuration={300}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span
+            className={`ls-imp-token${custom ? ' ls-imp-token--custom' : ''}${selected ? ' ls-imp-token--selected' : ''}`}
+            draggable
+            role="button"
+            tabIndex={0}
+            onDragStart={(e) => {
+              e.dataTransfer.setData('text/plain', `%{${name}:${keyName}}`);
+              e.dataTransfer.effectAllowed = 'copy';
+            }}
+            onClick={onClick}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onClick();
+              }
+            }}
+          >
+            {name}
+            {custom && onDelete && (
+              <button
+                type="button"
+                aria-label={t('import.removeTokenAria', { name })}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete();
+                }}
+                style={{
+                  display: 'inline-flex',
+                  background: 'transparent',
+                  border: 0,
+                  color: 'inherit',
+                  cursor: 'pointer',
+                  padding: 0,
+                }}
+              >
+                <X size={10} />
+              </button>
+            )}
+          </span>
+        </TooltipTrigger>
+        <TooltipContent side="top">
+          <p className="font-semibold">{name}</p>
+          <p className="text-xs font-mono">{description}</p>
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+};
 
 interface CustomPatternEditorProps {
   file: ImportFile;
@@ -137,6 +141,7 @@ export const CustomPatternEditor: FC<CustomPatternEditorProps> = ({
   onBack,
   canGoBack,
 }) => {
+  const t = useT();
   const updateFile = useImportStore((s) => s.updateFile);
   const initialPattern =
     file.customPattern?.pattern ??
@@ -278,12 +283,12 @@ export const CustomPatternEditor: FC<CustomPatternEditorProps> = ({
           style={{ gap: 4, marginBottom: 12 }}
           onClick={onBack}
         >
-          <ArrowLeft size={12} /> Back to detected patterns
+          <ArrowLeft size={12} /> {t('import.backToDetected')}
         </button>
       )}
 
       <div className="ls-imp-label" style={{ marginBottom: 6 }}>
-        Pattern name
+        {t('import.patternName')}
       </div>
       <input
         className="ls-imp-input"
@@ -292,12 +297,12 @@ export const CustomPatternEditor: FC<CustomPatternEditorProps> = ({
           setName(e.target.value);
           persistDraft({ name: e.target.value });
         }}
-        placeholder="Custom Pattern"
-        aria-label="Pattern name"
+        placeholder={t('import.customPatternPlaceholder')}
+        aria-label={t('import.patternName')}
       />
 
       <div className="ls-imp-label" style={{ margin: '14px 0 6px' }}>
-        Grok pattern
+        {t('import.grokPattern')}
       </div>
       <textarea
         ref={textareaRef}
@@ -308,7 +313,7 @@ export const CustomPatternEditor: FC<CustomPatternEditorProps> = ({
         onDragOver={(e) => e.preventDefault()}
         onDrop={onDrop}
         placeholder="%{TIMESTAMP:timestamp} %{LOGLEVEL:level} %{GREEDYDATA:message}"
-        aria-label="Grok pattern"
+        aria-label={t('import.grokPattern')}
         spellCheck={false}
         style={{ resize: 'vertical' }}
       />
@@ -316,7 +321,7 @@ export const CustomPatternEditor: FC<CustomPatternEditorProps> = ({
         <GrokEcho pattern={text} />
       </div>
       <div style={{ marginTop: 8, fontSize: 11.5, color: 'var(--ls-text-2)' }}>
-        Click a token to insert it at the caret, or drag it into the pattern.
+        {t('import.tokenHint')}
       </div>
 
       <div className="flex flex-wrap" style={{ gap: 6, marginTop: 10 }}>
@@ -347,7 +352,7 @@ export const CustomPatternEditor: FC<CustomPatternEditorProps> = ({
           className="ls-imp-token ls-imp-token--add"
           onClick={() => setShowAddToken((v) => !v)}
         >
-          + Custom token
+          {t('import.addTokenChip')}
         </button>
       </div>
 
@@ -356,19 +361,19 @@ export const CustomPatternEditor: FC<CustomPatternEditorProps> = ({
           <div className="flex flex-col" style={{ gap: 8 }}>
             <input
               className="ls-imp-input ls-imp-input--mono"
-              placeholder="Token name, e.g. CUSTOM_DATE"
+              placeholder={t('import.tokenNamePlaceholder')}
               value={newTokenName}
               onChange={(e) =>
                 setNewTokenName(e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, ''))
               }
-              aria-label="Custom token name"
+              aria-label={t('import.tokenNameAria')}
             />
             <input
               className="ls-imp-input ls-imp-input--mono"
-              placeholder={String.raw`Regex, e.g. \d{4}-\d{2}-\d{2}`}
+              placeholder={t('import.tokenRegexPlaceholder')}
               value={newTokenRegex}
               onChange={(e) => setNewTokenRegex(e.target.value)}
-              aria-label="Custom token regex"
+              aria-label={t('import.tokenRegexAria')}
             />
             <div>
               <button
@@ -377,7 +382,7 @@ export const CustomPatternEditor: FC<CustomPatternEditorProps> = ({
                 disabled={!newTokenName.trim() || !newTokenRegex.trim()}
                 onClick={addToken}
               >
-                Add token
+                {t('import.addToken')}
               </button>
             </div>
           </div>
@@ -392,11 +397,9 @@ export const CustomPatternEditor: FC<CustomPatternEditorProps> = ({
           onClick={test}
         >
           {testing && <Loader2 size={12} className="animate-spin" />}
-          {testing ? 'Testing…' : 'Test pattern'}
+          {testing ? t('import.testing') : t('import.testPattern')}
         </button>
-        <span style={{ fontSize: 11, color: 'var(--ls-text-3)' }}>
-          You can save it as a reusable pattern when you import.
-        </span>
+        <span style={{ fontSize: 11, color: 'var(--ls-text-3)' }}>{t('import.saveHint')}</span>
       </div>
 
       {testError && (
@@ -404,7 +407,7 @@ export const CustomPatternEditor: FC<CustomPatternEditorProps> = ({
           className="ls-imp-card ls-imp-card--err"
           style={{ marginTop: 12, fontSize: 12, color: 'var(--ls-err)' }}
         >
-          {testError}
+          {testError === NO_PATTERN_DETECTED ? t('import.noPatternDetected') : testError}
         </div>
       )}
 
@@ -412,10 +415,10 @@ export const CustomPatternEditor: FC<CustomPatternEditorProps> = ({
         <div className="ls-imp-card ls-imp-card--ok ls-rise" style={{ marginTop: 12 }}>
           <div className="flex items-baseline justify-between">
             <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ls-ok)' }}>
-              Pattern tested
+              {t('import.patternTested')}
             </span>
             <span className="ls-imp-mono" style={{ fontSize: 12, color: matchColor(tested.rate) }}>
-              {tested.rate}% match
+              {t('import.matchRate', { rate: tested.rate })}
             </span>
           </div>
           {tested.fields.length > 0 && (
@@ -432,8 +435,7 @@ export const CustomPatternEditor: FC<CustomPatternEditorProps> = ({
             </div>
           )}
           <div style={{ marginTop: 8, fontSize: 11.5, color: 'var(--ls-text-2)' }}>
-            The preview on the right is parsed with this pattern. You will be offered to save it as
-            a reusable pattern when you import.
+            {t('import.testedNote')}
           </div>
         </div>
       )}

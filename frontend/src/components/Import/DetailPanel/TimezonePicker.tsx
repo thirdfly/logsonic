@@ -1,6 +1,7 @@
 import { FC, useMemo, useState } from 'react';
 
 import { getFormattedTimezones } from '@/components/common/TimezoneSelectorCommon';
+import { useT } from '@/lib/i18n';
 
 interface TimezonePickerProps {
   // null = auto (as captured / detected)
@@ -33,6 +34,7 @@ const COMMON = [
  */
 export const TimezonePicker: FC<TimezonePickerProps> = ({ value, onChange, maxHeight = 190 }) => {
   const [query, setQuery] = useState('');
+  const t = useT();
   const zones = useMemo(() => {
     const all = getFormattedTimezones().filter((z) => z.id !== 'auto' && z.id !== 'Local');
     const local = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -49,10 +51,10 @@ export const TimezonePicker: FC<TimezonePickerProps> = ({ value, onChange, maxHe
     <div>
       <input
         className="ls-imp-input"
-        placeholder="Search timezones…"
+        placeholder={t('import.searchTimezones')}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        aria-label="Search timezones"
+        aria-label={t('import.searchTimezonesAria')}
         autoFocus
       />
       <div className="flex flex-wrap" style={{ gap: 6, marginTop: 8, maxHeight, overflow: 'auto' }}>
@@ -62,8 +64,8 @@ export const TimezonePicker: FC<TimezonePickerProps> = ({ value, onChange, maxHe
             className={`ls-imp-opt${value == null ? ' ls-imp-opt--selected' : ''}`}
             onClick={() => onChange(null)}
           >
-            Auto
-            <small>from detection</small>
+            {t('import.auto')}
+            <small>{t('import.fromDetection')}</small>
           </button>
         )}
         {shown.slice(0, q ? 60 : 40).map((z) => {
@@ -81,7 +83,9 @@ export const TimezonePicker: FC<TimezonePickerProps> = ({ value, onChange, maxHe
           );
         })}
         {shown.length === 0 && (
-          <span style={{ fontSize: 12, color: 'var(--ls-text-3)' }}>No timezone matches.</span>
+          <span style={{ fontSize: 12, color: 'var(--ls-text-3)' }}>
+            {t('import.noTimezoneMatches')}
+          </span>
         )}
       </div>
     </div>

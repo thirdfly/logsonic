@@ -2,6 +2,7 @@ import {
   Bot,
   ExternalLink,
   HardDrive,
+  Languages,
   Monitor,
   Moon,
   MoreHorizontal,
@@ -37,6 +38,8 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useClearLogs } from '@/hooks/useApi';
 import { getSystemInfo } from '@/lib/api-client';
+import { useT } from '@/lib/i18n';
+import { useLocaleStore } from '@/lib/i18n/useLocaleStore';
 import { isNativeShell } from '@/lib/native';
 import { formatBytes } from '@/lib/utils';
 import { useLogResultStore } from '@/stores/useLogResultStore';
@@ -55,11 +58,11 @@ interface HeaderProps {
   onToggleAgent?: () => void;
 }
 
-const SECTION_LABEL: Record<Exclude<ActiveSection, null>, string> = {
-  filter: 'Filter',
-  fields: 'Fields',
-  sources: 'Sources',
-  styling: 'Coloring',
+const SECTION_KEYS: Record<Exclude<ActiveSection, null>, string> = {
+  filter: 'header.filter',
+  fields: 'header.fields',
+  sources: 'header.sources',
+  styling: 'header.coloring',
 };
 
 /**
@@ -72,6 +75,9 @@ export const Header = ({
 }: HeaderProps = {}) => {
   const { execute: clearLogs, isLoading } = useClearLogs();
   const { toast } = useToast();
+  const t = useT();
+  const locale = useLocaleStore((s) => s.locale);
+  const toggleLocale = useLocaleStore((s) => s.toggleLocale);
   const navigate = useNavigate();
   const [systemInfoOpen, setSystemInfoOpen] = useState(false);
   const { systemInfo, setSystemInfo } = useSystemInfoStore();
@@ -93,8 +99,8 @@ export const Header = ({
     try {
       await clearLogs();
       toast({
-        title: 'Logs cleared',
-        description: 'All logs have been successfully deleted.',
+        title: t('header.logsCleared'),
+        description: t('header.allLogsDeleted'),
         variant: 'default',
       });
       const data = await getSystemInfo(true);
@@ -105,8 +111,8 @@ export const Header = ({
       resetSearchParams();
     } catch (error) {
       toast({
-        title: 'Error',
-        description: `Failed to clear logs: ${error.message}`,
+        title: t('header.error'),
+        description: t('header.failedToClearLogs', { message: error.message }),
         variant: 'destructive',
       });
     }
@@ -130,15 +136,15 @@ export const Header = ({
         <span className="ls-header-brand">LogSonic</span>
         <span className="ls-header-divider" />
         <span className="ls-header-location">
-          {activeSection ? SECTION_LABEL[activeSection] : 'Log explorer'}
+          {activeSection ? t(SECTION_KEYS[activeSection]) : t('header.logExplorer')}
         </span>
       </div>
       <div className="ls-header-actions">
         <span className="ls-workspace-location">
-          <HardDrive size={13} /> Local workspace
+          <HardDrive size={13} /> {t('header.localWorkspace')}
         </span>
         <button type="button" className="ls-header-button" onClick={() => navigate('/import')}>
-          <Plus size={14} /> Import
+          <Plus size={14} /> {t('header.import')}
         </button>
         {onToggleAgent && (
           <button
@@ -146,9 +152,9 @@ export const Header = ({
             className="ls-header-button ls-header-agent"
             aria-pressed={agentOpen}
             onClick={onToggleAgent}
-            title="Toggle the agent panel (⌘J)"
+            title={t('header.toggleAgentPanel')}
           >
-            <Sparkles size={14} /> Agent
+            <Sparkles size={14} /> {t('header.agent')}
             <kbd aria-hidden="true">⌘J</kbd>
           </button>
         )}
@@ -156,8 +162,21 @@ export const Header = ({
           variant="ghost"
           size="icon"
           className="ls-header-icon"
+          onClick={toggleLocale}
+          title={t('header.switchLanguage')}
+          aria-label={t('header.switchLanguage')}
+        >
+          <Languages size={15} />
+          <span className="text-[10px]">
+            {locale === 'en' ? t('header.switchToChinese') : t('header.switchToEnglish')}
+          </span>
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="ls-header-icon"
           onClick={native ? cycleTheme : toggleTheme}
-          aria-label={native ? 'Cycle theme (auto / light / dark)' : 'Toggle theme'}
+          aria-label={native ? t('header.cycleTheme') : t('header.toggleTheme')}
         >
           {effectiveTheme === 'dark' ? (
             <Sun size={15} />
@@ -173,26 +192,26 @@ export const Header = ({
               variant="ghost"
               size="icon"
               className="ls-header-icon"
-              aria-label="Workspace options"
+              aria-label={t('header.workspaceOptions')}
             >
               <MoreHorizontal size={18} />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="min-w-52">
             <DropdownMenuItem onSelect={handleSystemInfoClick}>
-              <HardDrive size={14} className="mr-2" /> Storage & system{' '}
+              <HardDrive size={14} className="mr-2" /> {t('header.storageAndSystem')}{' '}
               <span className="ml-auto pl-4 text-xs opacity-60">
                 {systemInfo ? formatBytes(systemInfo.storage_info.storage_size_bytes) : ''}
               </span>
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => navigate('/settings/mcp')}>
-              <Bot size={14} className="mr-2" /> MCP integration
+              <Bot size={14} className="mr-2" /> {t('header.mcpIntegration')}
             </DropdownMenuItem>
             {!native && (
               <DropdownMenuItem
                 onSelect={() => window.open('https://logsonic.io', '_blank', 'noopener,noreferrer')}
               >
-                <ExternalLink size={14} className="mr-2" /> LogSonic website
+                <ExternalLink size={14} className="mr-2" /> {t('header.logsonicWebsite')}
               </DropdownMenuItem>
             )}
             <DropdownMenuSeparator />
@@ -200,7 +219,7 @@ export const Header = ({
               onSelect={() => setDeleteDialogOpen(true)}
               className="text-destructive"
             >
-              <Trash2 size={14} className="mr-2" /> Clear logs…
+              <Trash2 size={14} className="mr-2" /> {t('header.clearLogs')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -208,12 +227,11 @@ export const Header = ({
       <AlertDialog open={deleteDialogOpen} onOpenChange={handleAlertOpenChange}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Clear All Indexes</AlertDialogTitle>
+            <AlertDialogTitle>{t('header.clearAllIndexes')}</AlertDialogTitle>
             <AlertDialogDescription>
-              This action will permanently delete all logs from storage. This action cannot be
-              undone.
+              {t('header.clearAllIndexesDescription')}
               <div className="mt-4">
-                <div className="mb-2 text-sm font-medium">Type "delete" to confirm:</div>
+                <div className="mb-2 text-sm font-medium">{t('header.typeDeleteToConfirm')}</div>
                 <Input
                   type="text"
                   value={deleteConfirmation}
@@ -230,13 +248,13 @@ export const Header = ({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('header.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               className="ls-danger-action text-white"
               onClick={handleClearLogs}
               disabled={isLoading || deleteConfirmation !== 'delete'}
             >
-              {isLoading ? 'Deleting...' : 'Delete All'}
+              {isLoading ? t('header.deleting') : t('header.deleteAll')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

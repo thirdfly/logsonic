@@ -1,6 +1,8 @@
 import { useCallback, useEffect } from 'react';
 
 import { useToast } from '@/hooks/use-toast';
+import { translate } from '@/lib/i18n';
+import { useLocaleStore } from '@/lib/i18n/useLocaleStore';
 import { useImportStore } from '@/stores/useImportStore';
 
 export const ACCEPTED_TYPES = ['.log', '.txt', '.json', '.jsonl', '.ndjson'];
@@ -34,19 +36,18 @@ export function partitionFiles(
   const errors: string[] = [];
   const valid: File[] = [];
   const seen = new Set(existingNames);
+  const locale = useLocaleStore.getState().locale;
   for (const file of selected) {
     if (!isAcceptedFile(file)) {
-      errors.push(
-        `"${file.name}" is not a supported file type (.log, .txt, .json, .jsonl, .ndjson)`
-      );
+      errors.push(translate(locale, 'import.unsupportedType', { name: file.name }));
       continue;
     }
     if (file.size > MAX_FILE_SIZE) {
-      errors.push(`"${file.name}" exceeds the 5 GiB size limit`);
+      errors.push(translate(locale, 'import.exceedsLimit', { name: file.name }));
       continue;
     }
     if (file.size === 0) {
-      errors.push(`"${file.name}" is empty`);
+      errors.push(translate(locale, 'import.fileEmpty', { name: file.name }));
       continue;
     }
     if (seen.has(file.name)) continue;
@@ -73,8 +74,12 @@ export function useFileIntake() {
   const report = useCallback(
     (errors: string[]) => {
       if (errors.length === 0) return;
+      const locale = useLocaleStore.getState().locale;
       toast({
-        title: errors.length === 1 ? 'File skipped' : `${errors.length} files skipped`,
+        title:
+          errors.length === 1
+            ? translate(locale, 'import.skippedOne')
+            : translate(locale, 'import.skippedMany', { count: errors.length }),
         description: errors.join('\n'),
         variant: 'destructive',
       });

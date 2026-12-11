@@ -1,3 +1,8 @@
+import { Save } from 'lucide-react';
+import { FC, useEffect, useState } from 'react';
+
+import StatusBanner from './StatusBanner';
+
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -6,25 +11,22 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/components/ui/use-toast';
 import { getGrokPatterns, saveGrokPattern } from '@/lib/api-client';
 import { GrokPatternRequest } from '@/lib/api-types';
+import { useT } from '@/lib/i18n';
 import { useImportStore } from '@/stores/useImportStore';
-import { Save } from 'lucide-react';
-import { FC, useEffect, useState } from 'react';
-import StatusBanner from './StatusBanner';
+
 interface SavePatternDialogProps {
   open: boolean;
   onClose: () => void;
 }
 
-export const SavePatternDialog: FC<SavePatternDialogProps> = ({
-  open,
-  onClose,
-}) => {
+export const SavePatternDialog: FC<SavePatternDialogProps> = ({ open, onClose }) => {
+  const t = useT();
 
   const {
     selectedPattern,
@@ -80,19 +82,19 @@ export const SavePatternDialog: FC<SavePatternDialogProps> = ({
     const nameToCheck = isCreateNewPatternSelected ? createNewPatternName : selectedPattern?.name;
 
     if (nameToCheck && existingPatterns.length > 0) {
-      const patternExists = existingPatterns.some(pattern =>
-        pattern.name.toLowerCase() === nameToCheck.toLowerCase()
+      const patternExists = existingPatterns.some(
+        (pattern) => pattern.name.toLowerCase() === nameToCheck.toLowerCase()
       );
 
       if (patternExists) {
-        setValidationError(`Pattern name '${nameToCheck}' already exists`);
+        setValidationError(t('import.nameExists', { name: nameToCheck }));
       } else {
         setValidationError(null);
       }
     } else {
       setValidationError(null);
     }
-  }, [selectedPattern, createNewPatternName, isCreateNewPatternSelected, existingPatterns]);
+  }, [selectedPattern, createNewPatternName, isCreateNewPatternSelected, existingPatterns, t]);
 
   const savePattern = async () => {
     // Use createNewPattern if we are in creation mode, otherwise fallback to selectedPattern
@@ -125,18 +127,18 @@ export const SavePatternDialog: FC<SavePatternDialogProps> = ({
     if (!patternToSave) return;
 
     // Check for existing pattern name
-    const patternExists = existingPatterns.some(pattern =>
-      pattern.name.toLowerCase() === patternToSave!.name.toLowerCase()
+    const patternExists = existingPatterns.some(
+      (pattern) => pattern.name.toLowerCase() === patternToSave!.name.toLowerCase()
     );
 
     if (patternExists) {
-      setValidationError(`Pattern name '${patternToSave.name}' already exists`);
+      setValidationError(t('import.nameExists', { name: patternToSave.name }));
       setShowErrorBanner(true);
       return;
     }
 
     if (!patternToSave.pattern || !patternToSave.pattern.trim()) {
-      setValidationError('Pattern content is missing');
+      setValidationError(t('import.contentMissing'));
       setShowErrorBanner(true);
       return;
     }
@@ -147,18 +149,17 @@ export const SavePatternDialog: FC<SavePatternDialogProps> = ({
       const response = await saveGrokPattern(patternToSave);
       if (response.status === 'success') {
         toast({
-          title: 'Pattern saved',
-          description: 'Pattern saved successfully',
-          variant: 'default'
+          title: t('import.patternSavedTitle'),
+          description: t('import.patternSavedDesc'),
+          variant: 'default',
         });
         onClose();
-      }
-      else {
-        setValidationError(response.error || 'Failed to save pattern');
+      } else {
+        setValidationError(response.error || t('import.saveFailed'));
         setShowErrorBanner(true);
       }
     } catch (error) {
-      setValidationError('An unexpected error occurred');
+      setValidationError(t('import.unexpectedError'));
       setShowErrorBanner(true);
     } finally {
       setIsLoading(false);
@@ -174,16 +175,14 @@ export const SavePatternDialog: FC<SavePatternDialogProps> = ({
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Save Custom Pattern</DialogTitle>
-          <DialogDescription>
-            Would you like to save this pattern for future use? This is optional.
-          </DialogDescription>
+          <DialogTitle>{t('import.saveCustomPattern')}</DialogTitle>
+          <DialogDescription>{t('import.saveDescription')}</DialogDescription>
         </DialogHeader>
 
         {validationError && showErrorBanner && (
           <StatusBanner
             type="error"
-            title="Validation Error"
+            title={t('import.validationErrorTitle')}
             message={validationError}
             onClose={() => setShowErrorBanner(false)}
           />
@@ -192,11 +191,13 @@ export const SavePatternDialog: FC<SavePatternDialogProps> = ({
         <div className="grid gap-4 py-4">
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="pattern-name" className="text-right">
-              Pattern Name
+              {t('import.patternNameLabel')}
             </Label>
             <Input
               id="pattern-name"
-              value={isCreateNewPatternSelected ? createNewPatternName : (selectedPattern?.name || '')}
+              value={
+                isCreateNewPatternSelected ? createNewPatternName : selectedPattern?.name || ''
+              }
               onChange={(e) => {
                 if (isCreateNewPatternSelected) {
                   setCreateNewPatternName(e.target.value);
@@ -204,17 +205,21 @@ export const SavePatternDialog: FC<SavePatternDialogProps> = ({
                   setSelectedPattern({ ...selectedPattern, name: e.target.value });
                 }
               }}
-              placeholder="My Custom Pattern"
+              placeholder={t('import.namePlaceholder')}
               className={`col-span-3 ${validationError ? 'border-red-500' : ''}`}
             />
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="pattern-desc" className="text-right">
-              Description
+              {t('import.descriptionLabel')}
             </Label>
             <Input
               id="pattern-desc"
-              value={isCreateNewPatternSelected ? createNewPatternDescription : (selectedPattern?.description || '')}
+              value={
+                isCreateNewPatternSelected
+                  ? createNewPatternDescription
+                  : selectedPattern?.description || ''
+              }
               onChange={(e) => {
                 if (isCreateNewPatternSelected) {
                   setCreateNewPatternDescription(e.target.value);
@@ -222,30 +227,33 @@ export const SavePatternDialog: FC<SavePatternDialogProps> = ({
                   setSelectedPattern({ ...selectedPattern, description: e.target.value });
                 }
               }}
-              placeholder="Used for parsing specific log format"
+              placeholder={t('import.descPlaceholder')}
               className="col-span-3"
             />
           </div>
         </div>
         <DialogFooter className="flex justify-between">
-          <Button
-            variant="outline"
-            onClick={skipSaveAndContinue}
-          >
-            Skip & Continue
+          <Button variant="outline" onClick={skipSaveAndContinue}>
+            {t('import.skipContinue')}
           </Button>
           <Button
             onClick={savePattern}
-            disabled={(!isCreateNewPatternSelected ? !selectedPattern?.name.trim() : !createNewPatternName.trim()) || isLoading || !!validationError}
+            disabled={
+              (!isCreateNewPatternSelected
+                ? !selectedPattern?.name.trim()
+                : !createNewPatternName.trim()) ||
+              isLoading ||
+              !!validationError
+            }
             className="bg-green-600 hover:bg-green-700"
           >
             {isLoading ? (
               <>
-                <span className="animate-spin mr-2">⌛</span> Saving...
+                <span className="animate-spin mr-2">⌛</span> {t('import.saving')}
               </>
             ) : (
               <>
-                <Save className="mr-2 h-4 w-4" /> Save Pattern
+                <Save className="mr-2 h-4 w-4" /> {t('import.savePattern')}
               </>
             )}
           </Button>
@@ -255,4 +263,4 @@ export const SavePatternDialog: FC<SavePatternDialogProps> = ({
   );
 };
 
-export default SavePatternDialog; 
+export default SavePatternDialog;

@@ -4,6 +4,7 @@ import { FC } from 'react';
 import { SettingsLayout } from './SettingsLayout';
 
 import { CopyBlock } from '@/components/settings/CopyBlock';
+import { useT } from '@/lib/i18n';
 
 const serverOrigin = import.meta.env.DEV
   ? 'http://localhost:8080'
@@ -78,33 +79,35 @@ Every ui_* tool returns what the user now sees (ui_get_state reads it).
 
 Full playbook (query syntax, recipes, pitfalls): ${GITHUB_MCP_URL}/blob/main/SKILLS.md`;
 
-const configLocation = (
-  <div
-    style={{
-      background: 'var(--ls-bg-2)',
-      border: '1px solid var(--ls-border)',
-      borderRadius: 'var(--ls-radius)',
-      padding: '8px 12px',
-      fontSize: 12,
-      color: 'var(--ls-text-2)',
-    }}
-  >
-    <strong style={{ color: 'var(--ls-text)' }}>Config file location:</strong>
-    <br />
-    macOS: <code className="ls-mono-inline">~/Library/Application Support/Claude/claude_desktop_config.json</code>
-    <br />
-    Windows: <code className="ls-mono-inline">%APPDATA%\Claude\claude_desktop_config.json</code>
-  </div>
-);
+const McpSetup: FC = () => {
+  const t = useT();
+  const configLocation = (
+    <div
+      style={{
+        background: 'var(--ls-bg-2)',
+        border: '1px solid var(--ls-border)',
+        borderRadius: 'var(--ls-radius)',
+        padding: '8px 12px',
+        fontSize: 12,
+        color: 'var(--ls-text-2)',
+      }}
+    >
+      <strong style={{ color: 'var(--ls-text)' }}>{t('settings.configLocation')}</strong>
+      <br />
+      macOS: <code className="ls-mono-inline">~/Library/Application Support/Claude/claude_desktop_config.json</code>
+      <br />
+      Windows: <code className="ls-mono-inline">%APPDATA%\Claude\claude_desktop_config.json</code>
+    </div>
+  );
 
-const McpSetup: FC = () => (
+  return (
   <SettingsLayout>
     <div style={{ marginBottom: 4 }}>
       <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: 'var(--ls-text)' }}>
-        MCP Integration
+        {t('settings.mcpTitle')}
       </h2>
       <p style={{ margin: '4px 0 14px', fontSize: 12.5, color: 'var(--ls-text-2)' }}>
-        Connect Claude Desktop, Cursor, Windsurf, or any MCP-capable AI client to query your LogSonic data.{' '}
+        {t('settings.mcpDesc')}{' '}
         <a
           href={GITHUB_MCP_URL}
           target="_blank"
@@ -112,7 +115,7 @@ const McpSetup: FC = () => (
           className="inline-flex items-center"
           style={{ gap: 3, color: 'var(--ls-accent)', fontSize: 12.5 }}
         >
-          View source on GitHub <ExternalLink size={11} />
+          {t('settings.viewSource')} <ExternalLink size={11} />
         </a>
       </p>
     </div>
@@ -127,11 +130,10 @@ const McpSetup: FC = () => (
         marginBottom: 16,
       }}
     >
-      <Section title="Option A — HTTP transport" badge="Recommended">
+      <Section title={t('settings.optionA')} badge={t('settings.recommended')}>
         <p style={{ margin: '0 0 10px', fontSize: 12.5, color: 'var(--ls-text-2)', lineHeight: 1.6 }}>
-          LogSonic exposes the MCP server at <code className="ls-mono-inline">/mcp</code> on its HTTP port — no binary
-          path, no extra install. Works with any MCP client that supports the Streamable HTTP transport (Claude Desktop,
-          Cursor, Windsurf updated after March 2025).
+          {t('settings.optionADesc1')} <code className="ls-mono-inline">/mcp</code>{' '}
+          {t('settings.optionADesc2')}
         </p>
         <CopyBlock label="claude_desktop_config.json / mcp.json" value={httpConfig} />
         {configLocation}
@@ -148,11 +150,11 @@ const McpSetup: FC = () => (
         marginBottom: 16,
       }}
     >
-      <Section title="Option B — binary stdio" badge="Fallback">
+      <Section title={t('settings.optionB')} badge={t('settings.fallbackBadge')}>
         <p style={{ margin: '0 0 10px', fontSize: 12.5, color: 'var(--ls-text-2)', lineHeight: 1.6 }}>
-          Use this if your client doesn't support HTTP transport yet. The MCP server is built into the{' '}
-          <code className="ls-mono-inline">logsonic</code> binary — downloaded binary or Homebrew install already has it.
-          Run <code className="ls-mono-inline">which logsonic</code> to find the path.
+          {t('settings.optionBDesc1')}{' '}
+          <code className="ls-mono-inline">logsonic</code> {t('settings.optionBDesc2')}{' '}
+          <code className="ls-mono-inline">which logsonic</code> {t('settings.optionBDesc3')}
         </p>
         <CopyBlock label="claude_desktop_config.json / mcp.json" value={binaryConfig} />
         {configLocation}
@@ -169,13 +171,13 @@ const McpSetup: FC = () => (
         marginBottom: 16,
       }}
     >
-      <Section title="Verify the connection">
+      <Section title={t('settings.verifyTitle')}>
         <p style={{ margin: 0, fontSize: 12.5, color: 'var(--ls-text-2)', lineHeight: 1.6 }}>
-          Restart your MCP client after adding the config. For Option A, a quick check:{' '}
-          <code className="ls-mono-inline">curl {serverOrigin}/mcp</code> should return a JSON-RPC response.
-          For Option B, the client's MCP log should show{' '}
-          <code className="ls-mono-inline">[logsonic-mcp] connected to LogSonic at {serverOrigin}</code>.
-          If not, make sure LogSonic is running first.
+          {t('settings.verifyDesc1')}{' '}
+          <code className="ls-mono-inline">curl {serverOrigin}/mcp</code>{' '}
+          {t('settings.verifyDesc2')}{' '}
+          <code className="ls-mono-inline">[logsonic-mcp] connected to LogSonic at {serverOrigin}</code>
+          {t('settings.verifyDesc3')}
         </p>
       </Section>
     </div>
@@ -190,25 +192,25 @@ const McpSetup: FC = () => (
         marginBottom: 20,
       }}
     >
-      <Section title="Instructions for agents">
+      <Section title={t('settings.instructionsTitle')}>
         <p style={{ margin: '0 0 10px', fontSize: 12.5, color: 'var(--ls-text-2)', lineHeight: 1.6 }}>
-          Paste this into your AI client's system prompt so the model knows the workflow without trial and error.
-          The full playbook is in{' '}
+          {t('settings.instructionsDesc')}{' '}
           <a href={`${GITHUB_MCP_URL}/blob/main/SKILLS.md`} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ls-accent)' }}>
             mcp/SKILLS.md
           </a>.
         </p>
-        <CopyBlock label="Agent instructions (short form)" value={agentInstructions} />
+        <CopyBlock label={t('settings.instructionsLabel')} value={agentInstructions} />
       </Section>
     </div>
 
     <div className="flex items-center" style={{ gap: 8 }}>
       <Terminal size={13} style={{ color: 'var(--ls-text-3)' }} />
       <span style={{ fontSize: 12, color: 'var(--ls-text-3)' }}>
-        The MCP server starts automatically when your AI client calls a tool — no separate process to manage.
+        {t('settings.mcpFooter')}
       </span>
     </div>
   </SettingsLayout>
-);
+  );
+};
 
 export default McpSetup;

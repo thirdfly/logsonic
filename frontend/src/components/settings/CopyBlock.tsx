@@ -1,9 +1,12 @@
 import { Check, Copy } from 'lucide-react';
 import { FC, useState } from 'react';
 
+import { useT } from '@/lib/i18n';
+
 /** A labelled code block with a copy button (MCP Integration, Agent settings). */
 export const CopyBlock: FC<{ label: string; value: string }> = ({ label, value }) => {
   const [copied, setCopied] = useState(false);
+  const t = useT();
 
   const handleCopy = () => {
     navigator.clipboard.writeText(value).then(() => {
@@ -31,7 +34,7 @@ export const CopyBlock: FC<{ label: string; value: string }> = ({ label, value }
           }}
         >
           {copied ? <Check size={11} /> : <Copy size={11} />}
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? t('settings.copied') : t('settings.copy')}
         </button>
       </div>
       <pre

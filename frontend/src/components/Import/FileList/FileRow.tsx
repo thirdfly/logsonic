@@ -7,6 +7,8 @@ import { multilineLabel } from '../utils/multilinePresets';
 
 import type { ImportFile } from '../types';
 
+import { useT } from '@/lib/i18n';
+
 interface FileRowProps {
   file: ImportFile;
   selected: boolean;
@@ -16,6 +18,7 @@ interface FileRowProps {
 }
 
 export const FileRow: FC<FileRowProps> = ({ file, selected, onSelect, onConfigure, onRemove }) => {
+  const t = useT();
   const busy = file.detectionStatus === 'detecting' || file.detectionStatus === 'pending';
   const failed = file.detectionStatus === 'failed';
   const rate =
@@ -62,17 +65,17 @@ export const FileRow: FC<FileRowProps> = ({ file, selected, onSelect, onConfigur
           style={{ gap: 6, fontSize: 11.5, marginTop: 2 }}
         >
           {busy ? (
-            <span style={{ color: 'var(--ls-info)' }}>Detecting…</span>
+            <span style={{ color: 'var(--ls-info)' }}>{t('import.detecting')}</span>
           ) : failed ? (
             <span className="truncate" style={{ color: 'var(--ls-err)' }}>
               {file.selectedPattern && file.selectedPattern.name !== 'Custom Pattern'
-                ? `${file.selectedPattern.name} · failed`
-                : 'Detection failed'}
+                ? t('import.patternFailed', { name: file.selectedPattern.name })
+                : t('import.detectionFailed')}
             </span>
           ) : (
             <>
               <span className="truncate" style={{ color }}>
-                {file.selectedPattern?.name ?? 'no pattern'}
+                {file.selectedPattern?.name ?? t('import.noPattern')}
               </span>
               <span className="flex-shrink-0" style={{ color }}>
                 · {rate}%
@@ -83,17 +86,17 @@ export const FileRow: FC<FileRowProps> = ({ file, selected, onSelect, onConfigur
             <span
               className="flex-shrink-0"
               style={{ color: 'var(--ls-warn)' }}
-              title="Timestamp needs confirmation"
+              title={t('import.tsNeedsConfirmTitle')}
             >
-              ⚠ timestamp
+              {t('import.tsWarning')}
             </span>
           )}
           {folding && (
             <span
               className="inline-flex flex-shrink-0 self-center"
               style={{ color: 'var(--ls-text-3)' }}
-              title={`Multiline folding: ${folding} (this file only)`}
-              aria-label={`Multiline folding: ${folding}`}
+              title={t('import.multilineTitle', { label: folding })}
+              aria-label={t('import.multilineAria', { label: folding })}
               role="img"
             >
               <WrapText size={12} />
@@ -109,7 +112,8 @@ export const FileRow: FC<FileRowProps> = ({ file, selected, onSelect, onConfigur
               {file.fileSize > 0 ? formatSize(file.fileSize) : ''}
               {file.approxLines > 0 && (
                 <span className="ls-imp-rail-lines">
-                  {file.fileSize > 0 ? ' · ' : ''}~{file.approxLines.toLocaleString()} lines
+                  {file.fileSize > 0 ? ' · ' : ''}
+                  {t('import.approxLines', { count: file.approxLines.toLocaleString() })}
                 </span>
               )}
             </span>
@@ -125,8 +129,8 @@ export const FileRow: FC<FileRowProps> = ({ file, selected, onSelect, onConfigur
         <button
           type="button"
           className="ls-imp-cfg-btn"
-          title="Configure pattern, timestamp and options"
-          aria-label={`Configure ${file.fileName}`}
+          title={t('import.configureTitle')}
+          aria-label={t('import.configureAria', { name: file.fileName })}
           onClick={(e) => {
             e.stopPropagation();
             onConfigure();
@@ -137,8 +141,8 @@ export const FileRow: FC<FileRowProps> = ({ file, selected, onSelect, onConfigur
         <button
           type="button"
           className="ls-imp-cfg-btn danger"
-          title="Remove file"
-          aria-label={`Remove ${file.fileName}`}
+          title={t('import.removeTitle')}
+          aria-label={t('import.removeAria', { name: file.fileName })}
           onClick={(e) => {
             e.stopPropagation();
             onRemove();

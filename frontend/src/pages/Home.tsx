@@ -16,6 +16,7 @@ import { LeftPanelContent, SIDEBAR_WIDTHS } from '@/components/Home/Sidebar/Coll
 import { SidebarPanel, type SidebarTabId } from '@/components/Home/SidebarPanel';
 import { StatusBar } from '@/components/Shell/StatusBar';
 import { useCollapsiblePanel } from '@/hooks/useCollapsiblePanel';
+import { useT } from '@/lib/i18n';
 import {
   MIN_WORKSPACE_W,
   RAIL_W,
@@ -35,22 +36,25 @@ import './Home.css';
 const SIDEBAR_WIDTH_STORAGE_KEY = 'logsonic-sidebar-width';
 const LogDistributionChart = lazy(() => import('@/components/Home/LogDistributionChart'));
 
-const ChartLoadingShell = () => (
-  <div
-    style={{
-      height: 76,
-      background: 'var(--ls-panel)',
-      borderBottom: '1px solid var(--ls-border)',
-    }}
-  >
+const ChartLoadingShell = () => {
+  const t = useT();
+  return (
     <div
-      className="flex items-center px-3 font-medium"
-      style={{ height: 28, fontSize: 11, color: 'var(--ls-text-2)' }}
+      style={{
+        height: 76,
+        background: 'var(--ls-panel)',
+        borderBottom: '1px solid var(--ls-border)',
+      }}
     >
-      Event distribution
+      <div
+        className="flex items-center px-3 font-medium"
+        style={{ height: 28, fontSize: 11, color: 'var(--ls-text-2)' }}
+      >
+        {t('home.eventDistribution')}
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 const DeferredLogDistributionChart = () => {
   const hasFirstPage = useLogResultStore((state) => state.logData !== null);
@@ -79,6 +83,7 @@ const DeferredLogDistributionChart = () => {
 const Home = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const t = useT();
   const agentOpen = useAgentStore((s) => s.panelOpen);
   const agentWidth = useAgentStore((s) => s.panelWidth);
   const setAgentOpen = useAgentStore((s) => s.setPanelOpen);
@@ -302,13 +307,13 @@ const Home = () => {
         <aside
           className={`ls-agent-dock${narrow ? ' is-overlay' : ''}`}
           style={{ top: TOPBAR_H, width: narrow ? undefined : dockWidth }}
-          aria-label="Agent panel"
+          aria-label={t('home.agentPanel')}
         >
           <div
             className={`ls-agent-dock-resize${resizingAgent ? ' is-dragging' : ''}`}
             role="separator"
             aria-orientation="vertical"
-            aria-label="Resize agent panel"
+            aria-label={t('home.resizeAgentPanel')}
             aria-valuemin={AGENT_PANEL_MIN}
             aria-valuemax={AGENT_PANEL_MAX}
             aria-valuenow={dockWidth}

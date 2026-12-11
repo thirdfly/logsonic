@@ -12,11 +12,12 @@ import { FC, ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import { ErrorBoundary } from '@/lib/error-boundary';
+import { useT } from '@/lib/i18n';
 import { RAIL_W, brandCellWidth } from '@/lib/layout-constants';
 
 type NavItem = {
   id: string;
-  label: string;
+  labelKey: string;
   path: string;
   icon: ReactNode;
 };
@@ -25,37 +26,37 @@ type NavItem = {
 const NAV: NavItem[] = [
   {
     id: 'patterns',
-    label: 'Custom patterns',
+    labelKey: 'settings.navPatterns',
     path: '/settings/patterns',
     icon: <SlidersHorizontal size={14} />,
   },
   {
     id: 'storage',
-    label: 'Storage',
+    labelKey: 'settings.navStorage',
     path: '/settings/storage',
     icon: <HardDrive size={14} />,
   },
   {
     id: 'watches',
-    label: 'Watched folders',
+    labelKey: 'settings.navWatches',
     path: '/settings/watches',
     icon: <FolderSearch size={14} />,
   },
   {
     id: 'agent',
-    label: 'Agent',
+    labelKey: 'settings.navAgent',
     path: '/settings/agent',
     icon: <Bot size={14} />,
   },
   {
     id: 'mcp',
-    label: 'MCP Integration',
+    labelKey: 'settings.navMcp',
     path: '/settings/mcp',
     icon: <Terminal size={14} />,
   },
   {
     id: 'about',
-    label: 'About',
+    labelKey: 'settings.navAbout',
     path: '/settings/about',
     icon: <Info size={14} />,
   },
@@ -74,10 +75,11 @@ interface SettingsLayoutProps {
 export const SettingsLayout: FC<SettingsLayoutProps> = ({ children }) => {
   const navigate = useNavigate();
   const location = useLocation();
+  const t = useT();
   const brandW = brandCellWidth();
 
   return (
-    <ErrorBoundary fallback={<div>Error loading settings</div>}>
+    <ErrorBoundary fallback={<div>{t('settings.errorLoading')}</div>}>
       <div
         className="min-h-screen"
         style={{ background: 'var(--ls-bg-1)', color: 'var(--ls-text)' }}
@@ -96,17 +98,17 @@ export const SettingsLayout: FC<SettingsLayoutProps> = ({ children }) => {
           <div className="flex items-center" style={{ gap: 6, fontSize: 13, fontWeight: 500 }}>
             <span style={{ color: 'var(--ls-text-3)' }}>LogSonic</span>
             <span style={{ color: 'var(--ls-text-4)', margin: '0 6px' }}>/</span>
-            <span style={{ color: 'var(--ls-text)' }}>Settings</span>
+            <span style={{ color: 'var(--ls-text)' }}>{t('settings.title')}</span>
           </div>
 
           <button
             type="button"
             onClick={() => navigate('/')}
             className="ls-set-back"
-            aria-label="Back to Home"
+            aria-label={t('settings.backHomeAria')}
           >
             <ArrowLeft size={13} />
-            <span>Back to home</span>
+            <span>{t('settings.backHome')}</span>
           </button>
         </div>
 
@@ -138,10 +140,10 @@ export const SettingsLayout: FC<SettingsLayoutProps> = ({ children }) => {
                   lineHeight: 1.2,
                 }}
               >
-                Settings
+                {t('settings.title')}
               </h1>
               <p style={{ fontSize: 12.5, color: 'var(--ls-text-3)', marginTop: 2 }}>
-                Manage your local LogSonic instance.
+                {t('settings.subtitle')}
               </p>
             </div>
           </div>
@@ -158,7 +160,7 @@ export const SettingsLayout: FC<SettingsLayoutProps> = ({ children }) => {
                     onClick={() => navigate(item.path)}
                   >
                     {item.icon}
-                    {item.label}
+                    {t(item.labelKey)}
                   </a>
                 );
               })}

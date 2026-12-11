@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 
 import type { SidebarTabId } from '@/components/Home/SidebarPanel';
 
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useAgentStore } from '@/stores/useAgentStore';
 import { useSidebarStore } from '@/stores/useSidebarStore';
@@ -23,6 +24,7 @@ type RailEntry = {
  * (applied by Home's effect, also right after it mounts from another page).
  */
 export const LeftRail = () => {
+  const t = useT();
   const navigate = useNavigate();
   const location = useLocation();
   const path = location.pathname || '/';
@@ -51,7 +53,7 @@ export const LeftRail = () => {
     {
       id: 'logs',
       icon: <List size={18} strokeWidth={1.7} />,
-      label: 'Logs',
+      label: t('leftRail.logs'),
       onClick: () => {
         // Return to the plain log view: from other pages just navigate;
         // on Home close any open side panel first.
@@ -67,35 +69,35 @@ export const LeftRail = () => {
     {
       id: 'filter',
       icon: <Filter size={18} strokeWidth={1.7} />,
-      label: 'Filters',
+      label: t('leftRail.filters'),
       onClick: () => onPanelClick('filter'),
       active: panelActive('filter'),
     },
     {
       id: 'fields',
       icon: <ListFilter size={18} strokeWidth={1.7} />,
-      label: 'Fields',
+      label: t('leftRail.fields'),
       onClick: () => onPanelClick('fields'),
       active: panelActive('fields'),
     },
     {
       id: 'sources',
       icon: <Database size={18} strokeWidth={1.7} />,
-      label: 'Sources',
+      label: t('leftRail.sources'),
       onClick: () => onPanelClick('sources'),
       active: panelActive('sources'),
     },
     {
       id: 'coloring',
       icon: <Eye size={18} strokeWidth={1.7} />,
-      label: 'Row coloring',
+      label: t('leftRail.rowColoring'),
       onClick: () => onPanelClick('styling'),
       active: panelActive('styling'),
     },
     {
       id: 'agent',
       icon: <Sparkles size={18} strokeWidth={1.7} />,
-      label: 'Agent',
+      label: t('leftRail.agent'),
       onClick: () => {
         // The agent lives beside the log table; from other pages, go there first.
         if (!isHome) {
@@ -110,14 +112,14 @@ export const LeftRail = () => {
     {
       id: 'import',
       icon: <Upload size={18} strokeWidth={1.7} />,
-      label: 'Import',
+      label: t('leftRail.import'),
       onClick: () => navigate('/import'),
       active: isImport,
     },
     {
       id: 'settings',
       icon: <Settings size={18} strokeWidth={1.7} />,
-      label: 'Settings',
+      label: t('leftRail.settings'),
       onClick: () => navigate('/settings'),
       active: isSettings,
     },
@@ -126,7 +128,7 @@ export const LeftRail = () => {
   return (
     <nav
       className="ls-workspace-rail flex flex-col items-center h-full"
-      aria-label="Workspace navigation"
+      aria-label={t('leftRail.workspaceNavigation')}
       style={{
         width: 'var(--ls-rail-w)',
         background: 'var(--ls-panel)',
@@ -159,6 +161,9 @@ const RailButton = ({ entry }: { entry: RailEntry }) => (
   <button
     type="button"
     onClick={entry.onClick}
+    // Stable, locale-independent hook for CSS (Agent.css drives the agent
+    // activity dot off this; it must not key off the translated aria-label).
+    data-rail-id={entry.id}
     className={cn(
       'group relative grid place-items-center rounded-lg transition-colors',
       entry.active ? 'rail-btn-active' : 'rail-btn'

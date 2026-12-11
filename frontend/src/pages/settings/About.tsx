@@ -7,6 +7,7 @@ import { SettingsLayout } from './SettingsLayout';
 
 import { CopyableValue } from '@/components/settings/CopyableValue';
 import { Button } from '@/components/ui/button';
+import { useT } from '@/lib/i18n';
 import { formatBytes } from '@/lib/utils';
 import { useSystemInfoStore } from '@/stores/useSystemInfoStore';
 
@@ -15,6 +16,7 @@ const SOURCE_URL = 'https://github.com/logsonic/logsonic';
 
 const About: FC = () => {
   const { systemInfo } = useSystemInfoStore();
+  const t = useT();
 
   const apiBase = import.meta.env.DEV ? 'http://localhost:8080/api/v1' : '/api/v1';
   const storageDir = systemInfo?.storage_info?.storage_directory;
@@ -27,20 +29,20 @@ const About: FC = () => {
   const commit = systemInfo?.app?.commit;
 
   const staticRows: [string, string][] = [
-    ['Version', commit ? `${versionLabel} (${commit.slice(0, 12)})` : versionLabel],
-    ['License', 'MIT'],
-    ['API endpoint', apiBase],
-    ['Source', 'github.com/logsonic/logsonic'],
+    [t('settings.version'), commit ? `${versionLabel} (${commit.slice(0, 12)})` : versionLabel],
+    [t('settings.license'), 'MIT'],
+    [t('settings.apiEndpoint'), apiBase],
+    [t('settings.source'), 'github.com/logsonic/logsonic'],
   ];
 
   return (
     <SettingsLayout>
       <div style={{ marginBottom: 4 }}>
         <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: 'var(--ls-text)' }}>
-          About LogSonic
+          {t('settings.aboutTitle')}
         </h2>
         <p style={{ margin: '4px 0 14px', fontSize: 12.5, color: 'var(--ls-text-2)' }}>
-          Open-source local log viewer. No accounts, no telemetry, no cloud.
+          {t('settings.aboutDesc')}
         </p>
       </div>
 
@@ -59,18 +61,18 @@ const About: FC = () => {
           className="flex items-center justify-between"
           style={{ gap: 16, padding: '10px 0' }}
         >
-          <span style={{ fontSize: 12.5, fontWeight: 500, color: 'var(--ls-text)', flexShrink: 0 }}>Index location</span>
+          <span style={{ fontSize: 12.5, fontWeight: 500, color: 'var(--ls-text)', flexShrink: 0 }}>{t('settings.indexLocation')}</span>
           {storageDir ? (
             <CopyableValue value={storageDir} />
           ) : (
-            <span className="ls-mono-inline" style={{ color: 'var(--ls-text-3)' }}>loading…</span>
+            <span className="ls-mono-inline" style={{ color: 'var(--ls-text-3)' }}>{t('settings.loadingLower')}</span>
           )}
         </div>
         <div
           className="flex items-center justify-between"
           style={{ gap: 16, padding: '10px 0', borderTop: '1px solid var(--ls-border-subtle)' }}
         >
-          <span style={{ fontSize: 12.5, fontWeight: 500, color: 'var(--ls-text)', flexShrink: 0 }}>Index size</span>
+          <span style={{ fontSize: 12.5, fontWeight: 500, color: 'var(--ls-text)', flexShrink: 0 }}>{t('settings.indexSize')}</span>
           <span className="ls-mono-inline">
             {storageSize != null ? formatBytes(storageSize) : '…'}
           </span>
@@ -107,12 +109,12 @@ const About: FC = () => {
       <div className="flex" style={{ gap: 8 }}>
         <Button variant="outline" size="sm" asChild>
           <a href={SOURCE_URL} target="_blank" rel="noopener noreferrer">
-            <Github className="h-3.5 w-3.5" /> View on GitHub
+            <Github className="h-3.5 w-3.5" /> {t('settings.viewOnGithub')}
           </a>
         </Button>
         <Button variant="outline" size="sm" asChild>
           <a href={`${SOURCE_URL}/blob/main/LICENSE`} target="_blank" rel="noopener noreferrer">
-            <ExternalLink className="h-3.5 w-3.5" /> License
+            <ExternalLink className="h-3.5 w-3.5" /> {t('settings.license')}
           </a>
         </Button>
       </div>

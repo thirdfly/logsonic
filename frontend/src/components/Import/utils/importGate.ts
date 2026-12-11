@@ -2,6 +2,16 @@ import { isHeaderPatternMissing } from './multilinePresets';
 
 import type { ImportFile } from '../types';
 
+import { translate } from '@/lib/i18n';
+import { useLocaleStore } from '@/lib/i18n/useLocaleStore';
+
+// Gate reasons are produced outside React (pure util), so resolve the
+// locale from the store snapshot; Import.tsx re-renders (and re-runs this)
+// when the locale changes because it subscribes via useT.
+function gateText(key: string, vars?: Record<string, string | number>): string {
+  return translate(useLocaleStore.getState().locale, key, vars);
+}
+
 export interface ImportGate {
   disabled: boolean;
   // Short reason rendered under the Import button when disabled.
@@ -28,7 +38,10 @@ export function importGate(files: ImportFile[], isUploading: boolean): ImportGat
   if (detecting > 0) {
     return {
       disabled: true,
-      reason: `Detecting patterns — ${detecting} file${detecting === 1 ? '' : 's'} pending`,
+      reason: gateText('import.gateDetecting', {
+        count: detecting,
+        unit: detecting === 1 ? 'file' : 'files',
+      }),
     };
   }
   const badRegex = files.filter((f) => isHeaderPatternMissing(f.sessionOptions.multiline));
@@ -37,13 +50,13 @@ export function importGate(files: ImportFile[], isUploading: boolean): ImportGat
       disabled: true,
       reason:
         badRegex.length === 1
-          ? `Fix the multiline regex on ${badRegex[0].fileName} before importing`
-          : `Fix the multiline regex on ${badRegex.length} files before importing`,
+          ? gateText('import.gateFixRegexOne', { name: badRegex[0].fileName })
+          : gateText('import.gateFixRegexMany', { count: badRegex.length }),
     };
   }
   const missing = files.filter((f) => !f.selectedPattern).length;
   if (missing > 0) {
-    return { disabled: true, reason: `All files need a pattern — ${missing} pending` };
+    return { disabled: true, reason: gateText('import.gateNeedPattern', { count: missing }) };
   }
   const unconfirmed = files.filter(fileNeedsTimestampConfirmation);
   if (unconfirmed.length > 0) {
@@ -51,8 +64,8 @@ export function importGate(files: ImportFile[], isUploading: boolean): ImportGat
     return {
       disabled: true,
       reason: noneFound
-        ? 'Confirm the missing timestamp before importing'
-        : 'Resolve ambiguous timestamps before importing',
+        ? gateText('import.gateConfirmMissing')
+        : gateText('import.gateResolveAmbiguous'),
     };
   }
   return { disabled: false, reason: null };

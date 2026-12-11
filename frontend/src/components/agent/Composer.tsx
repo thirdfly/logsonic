@@ -8,15 +8,17 @@ import {
   type RefObject,
 } from 'react';
 
+import { useT } from '@/lib/i18n';
+
 export type SlashCommand = { id: string; label: string; hint: string };
 
 export const SLASH_COMMANDS: SlashCommand[] = [
-  { id: 'new', label: '/new', hint: 'Start a new investigation' },
-  { id: 'errors', label: '/errors', hint: 'What errors stand out, and when did they start?' },
-  { id: 'spike', label: '/spike', hint: 'Find the biggest spike and explain it' },
-  { id: 'compare', label: '/compare', hint: 'Compare the last hour with the hour before' },
-  { id: 'import', label: '/import', hint: 'Import logs from a folder or file' },
-  { id: 'export', label: '/export', hint: 'Save this investigation as Markdown' },
+  { id: 'new', label: '/new', hint: 'agent.hintNew' },
+  { id: 'errors', label: '/errors', hint: 'agent.hintErrors' },
+  { id: 'spike', label: '/spike', hint: 'agent.hintSpike' },
+  { id: 'compare', label: '/compare', hint: 'agent.hintCompare' },
+  { id: 'import', label: '/import', hint: 'agent.hintImport' },
+  { id: 'export', label: '/export', hint: 'agent.hintExport' },
 ];
 
 export type MenuState =
@@ -73,6 +75,7 @@ export function Composer({
   const [active, setActive] = useState(0);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const menuRef = useRef<HTMLUListElement>(null);
+  const t = useT();
   const menu = dismissed === draft ? null : composerMenu(draft, caret, sources);
   const count = menu?.items.length ?? 0;
 
@@ -143,7 +146,7 @@ export function Composer({
           id="ls-agent-menu"
           className="ls-agent-menu"
           role="listbox"
-          aria-label={menu.type === 'slash' ? 'Quick actions' : 'Sources'}
+          aria-label={menu.type === 'slash' ? t('agent.quickActions') : t('agent.sources')}
         >
           {menu.type === 'slash'
             ? menu.items.map((command, index) => (
@@ -160,7 +163,7 @@ export function Composer({
                   onMouseEnter={() => setActive(index)}
                 >
                   <code>{command.label}</code>
-                  <span>{command.hint}</span>
+                  <span>{t(command.hint)}</span>
                 </li>
               ))
             : menu.items.map((name, index) => (
@@ -182,7 +185,7 @@ export function Composer({
         </ul>
       )}
       <label className="sr-only" htmlFor="ls-agent-input">
-        Message the agent
+        {t('agent.messageAgent')}
       </label>
       <textarea
         id="ls-agent-input"

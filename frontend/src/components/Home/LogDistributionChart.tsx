@@ -3,6 +3,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { useFitRangeToData, useHasDataOutsideRange } from '@/hooks/useFitRangeToData';
 import { isSearchMetadataPending, refreshSearchMetadata } from '@/hooks/useSearchLogs';
 import { LogResponse } from '@/lib/api-types';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useFacetStore } from '@/stores/useFacetStore';
 import { useLogResultStore } from '@/stores/useLogResultStore';
@@ -35,6 +36,7 @@ const SOURCE_COLORS = [
 const CustomTooltip = ({ active, payload, label }: any) => {
   // Get timezone from the store
   const { timeZone } = useSearchQueryParamsStore();
+  const t = useT();
   
   if (active && payload && payload.length) {
     try {
@@ -97,7 +99,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
               fontSize: 11,
             }}
           >
-            <span style={{ flex: 1, opacity: 0.7 }}>Total</span>
+            <span style={{ flex: 1, opacity: 0.7 }}>{t('home.total')}</span>
             <span style={{ fontFamily: 'var(--ls-font-mono)', fontWeight: 700 }}>
               {payload.reduce((sum: number, entry: any) => sum + entry.value, 0).toLocaleString()}
             </span>
@@ -133,6 +135,7 @@ function CompactSourceLegend({
   sortedSources: string[];
   sourceColorMap: Map<string, number>;
 }) {
+  const t = useT();
   if (sortedSources.length === 0) return null;
 
   const visible = sortedSources.slice(0, MAX_VISIBLE_LEGEND_SOURCES);
@@ -201,7 +204,7 @@ function CompactSourceLegend({
                 whiteSpace: 'nowrap',
               }}
             >
-              +{overflow.length} more
+              {t('home.moreSources', { n: overflow.length })}
             </button>
           </PopoverTrigger>
           <PopoverContent align="end" className="p-2 w-64">
@@ -212,7 +215,7 @@ function CompactSourceLegend({
                 marginBottom: 6,
               }}
             >
-              All sources ({sortedSources.length})
+              {t('home.allSourcesCount', { n: sortedSources.length })}
             </div>
             <div
               className="flex flex-col"
@@ -233,6 +236,7 @@ export default function LogDistributionChart() {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
   const [sources, setSources] = useState<string[]>([]);
+  const t = useT();
   
   // Selection state for zoom
   const [refAreaLeft, setRefAreaLeft] = useState<string | null>(null);
@@ -575,7 +579,7 @@ export default function LogDistributionChart() {
         style={{ background: 'var(--ls-panel)', borderBottom: '1px solid var(--ls-border)' }}
       >
         <span style={{ fontSize: 11, color: 'var(--ls-text-3)', fontStyle: 'italic' }}>
-          Chart hidden
+          {t('home.chartHidden')}
         </span>
         <Button
           variant="ghost"
@@ -586,7 +590,7 @@ export default function LogDistributionChart() {
           onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--ls-accent)')}
           onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--ls-text-3)')}
         >
-          Show Chart
+          {t('home.showChart')}
         </Button>
       </div>
     );
@@ -607,7 +611,7 @@ export default function LogDistributionChart() {
             onClick={() => setIsCollapsed(!isCollapsed)}
             className="h-5 w-5 p-0"
             style={{ color: 'var(--ls-text-3)' }}
-            aria-label="Event distribution"
+            aria-label={t('home.eventDistribution')}
             aria-expanded={!isCollapsed}
           >
             {isCollapsed ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
@@ -616,14 +620,14 @@ export default function LogDistributionChart() {
             className="font-medium"
             style={{ fontSize: 12, color: 'var(--ls-text-2)', margin: 0 }}
           >
-            Event distribution
+            {t('home.eventDistribution')}
           </h3>
           {isLoading && (
             <Loader2 className="ml-1 h-3 w-3 animate-spin" style={{ color: 'var(--ls-text-3)' }} />
           )}
           {!isCollapsed && (
             <span style={{ fontSize: 11, color: 'var(--ls-text-3)', marginLeft: 6 }}>
-              · drag to zoom
+              {t('home.dragToZoom')}
             </span>
           )}
         </div>
@@ -634,8 +638,8 @@ export default function LogDistributionChart() {
             onClick={() => searchStore.triggerSearch()}
             className="h-5 w-5 p-0"
             style={{ color: 'var(--ls-text-3)' }}
-            title="Refresh chart"
-            aria-label="Refresh chart"
+            title={t('home.refreshChart')}
+            aria-label={t('home.refreshChart')}
           >
             <RefreshCw size={11} />
           </Button>
@@ -645,8 +649,8 @@ export default function LogDistributionChart() {
             onClick={() => setIsVisible(false)}
             className="h-5 w-5 p-0"
             style={{ color: 'var(--ls-text-3)' }}
-            title="Hide chart"
-            aria-label="Hide chart"
+            title={t('home.hideChart')}
+            aria-label={t('home.hideChart')}
           >
             <X size={11} />
           </Button>
@@ -663,10 +667,10 @@ export default function LogDistributionChart() {
               style={{ fontSize: 12, color: 'var(--ls-text-3)' }}
             >
               {isLoading ? (
-                <span>Loading chart data...</span>
+                <span>{t('home.loadingChartData')}</span>
               ) : (
                 <>
-                  <span>No data in the selected time range.</span>
+                  <span>{t('home.noDataInRange')}</span>
                   {hasDataOutsideRange && (
                     <Button
                       variant="outline"
@@ -678,10 +682,10 @@ export default function LogDistributionChart() {
                         background: 'var(--ls-panel)',
                         color: 'var(--ls-text-2)',
                       }}
-                      title="Snap the time range to the span of indexed log data"
+                      title={t('home.fitRangeTitle')}
                     >
                       <Maximize2 className="h-3.5 w-3.5" />
-                      Fit time range to indexed data
+                      {t('home.fitRangeToData')}
                     </Button>
                   )}
                 </>

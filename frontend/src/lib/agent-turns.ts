@@ -2,42 +2,52 @@ import type { AgentMessage, AgentStreamEvent, AgentWireStep } from '@/lib/agent-
 import type { AgentItem, AgentStep, AgentTurn } from '@/stores/useAgentStore';
 
 import { parseOutput, plainError } from '@/lib/agent-results';
+import { translate } from '@/lib/i18n';
+import { useLocaleStore } from '@/lib/i18n/useLocaleStore';
+
+/** Translate outside React, against the persisted locale. */
+const t = (key: string, vars?: Record<string, string | number>) =>
+  translate(useLocaleStore.getState().locale, key, vars);
+
+/** One of the "{count} event(s)" phrases, picked by the number. */
+const countPhrase = (base: string, n: number) =>
+  t(`agent.${base}${n === 1 ? 'One' : 'Many'}`, { count: n.toLocaleString() });
 
 const toolNames: Record<string, string> = {
-  ingest_local: 'Import local logs',
-  ingest_remote: 'Import remote logs',
-  ingest_cloudwatch: 'Import CloudWatch logs',
-  list_sources: 'List sources',
-  query_logs: 'Search logs',
-  search_logs: 'Search logs',
-  analyze_logs: 'Sample and summarize',
-  facet_logs: 'Break down fields',
-  log_histogram: 'Chart events over time',
-  log_context: 'Read surrounding events',
-  compare_windows: 'Compare time windows',
-  log_patterns: 'Scan for rare patterns',
-  save_view: 'Save view',
-  ui_get_state: 'Read the current view',
-  ui_navigate: 'Change page',
-  ui_show_view: 'Update the log view',
-  ui_set_query: 'Set search query',
-  ui_set_time: 'Set time range',
-  ui_set_sources: 'Select sources',
-  ui_set_columns: 'Change columns',
-  ui_set_column_widths: 'Resize columns',
-  ui_add_filter: 'Apply filter',
-  ui_remove_filter: 'Remove filter',
-  ui_clear_filters: 'Clear filters',
-  ui_set_sort: 'Sort results',
-  ui_set_page: 'Change results page',
-  ui_fields_panel: 'Change fields panel',
-  ui_sidebar: 'Change sidebar',
-  ui_open_workspace: 'Open workspace',
-  ui_list_workspaces: 'List workspaces',
-  ui_get_workspace: 'Read workspace',
-  ui_save_workspace: 'Save workspace',
-  ui_set_viewer_options: 'Change viewer options',
-  ui_run_search: 'Refresh results',
+  ingest_local: 'agent.toolIngestLocal',
+  ingest_remote: 'agent.toolIngestRemote',
+  ingest_cloudwatch: 'agent.toolIngestCloudwatch',
+  list_sources: 'agent.toolListSources',
+  query_logs: 'agent.toolQueryLogs',
+  search_logs: 'agent.toolSearchLogs',
+  analyze_logs: 'agent.toolAnalyzeLogs',
+  facet_logs: 'agent.toolFacetLogs',
+  log_histogram: 'agent.toolLogHistogram',
+  log_context: 'agent.toolLogContext',
+  compare_windows: 'agent.toolCompareWindows',
+  log_patterns: 'agent.toolLogPatterns',
+  save_view: 'agent.toolSaveView',
+  ui_get_state: 'agent.toolUiGetState',
+  ui_navigate: 'agent.toolUiNavigate',
+  ui_show_view: 'agent.toolUiShowView',
+  ui_set_query: 'agent.toolUiSetQuery',
+  ui_set_time: 'agent.toolUiSetTime',
+  ui_set_sources: 'agent.toolUiSetSources',
+  ui_set_columns: 'agent.toolUiSetColumns',
+  ui_set_column_widths: 'agent.toolUiSetColumnWidths',
+  ui_add_filter: 'agent.toolUiAddFilter',
+  ui_remove_filter: 'agent.toolUiRemoveFilter',
+  ui_clear_filters: 'agent.toolUiClearFilters',
+  ui_set_sort: 'agent.toolUiSetSort',
+  ui_set_page: 'agent.toolUiSetPage',
+  ui_fields_panel: 'agent.toolUiFieldsPanel',
+  ui_sidebar: 'agent.toolUiSidebar',
+  ui_open_workspace: 'agent.toolUiOpenWorkspace',
+  ui_list_workspaces: 'agent.toolUiListWorkspaces',
+  ui_get_workspace: 'agent.toolUiGetWorkspace',
+  ui_save_workspace: 'agent.toolUiSaveWorkspace',
+  ui_set_viewer_options: 'agent.toolUiSetViewerOptions',
+  ui_run_search: 'agent.toolUiRunSearch',
 };
 
 /** Splits mcp__<server>__<tool> into its parts, or null for LogSonic tools. */
@@ -49,7 +59,9 @@ export function externalTool(tool: string): { server: string; name: string } | n
 export function toolLabel(tool: string): string {
   const external = externalTool(tool);
   if (external) return `${external.server} · ${external.name}`;
-  return toolNames[tool] || tool.replace(/_/g, ' ').replace(/^./, (first) => first.toUpperCase());
+  const key = toolNames[tool];
+  if (key) return t(key);
+  return tool.replace(/_/g, ' ').replace(/^./, (first) => first.toUpperCase());
 }
 
 export function stepError(step: AgentStep): string | null {
@@ -58,7 +70,7 @@ export function stepError(step: AgentStep): string | null {
     const error = (output as { error: unknown }).error;
     if (typeof error === 'string') return error;
   }
-  return step.status === 'error' ? 'Did not finish.' : null;
+  return step.status === 'error' ? t('agent.didNotFinish') : null;
 }
 
 export const plural = (n: number, word: string) =>
@@ -74,12 +86,13 @@ function firstString(input: Record<string, unknown>, keys: string[]): string | n
 export function stepSummary(step: AgentStep): string {
   if (step.status === 'running') {
     return (
-      firstString(step.input || {}, ['query', 'path', 'url', 'log_group', 'source']) || 'Working…'
+      firstString(step.input || {}, ['query', 'path', 'url', 'log_group', 'source']) ||
+      t('agent.working')
     );
   }
   const error = stepError(step);
   if (error)
-    return step.status === 'error' && error !== 'Did not finish.' ? plainError(error) : error;
+    return step.status === 'error' && error !== t('agent.didNotFinish') ? plainError(error) : error;
   const output = parseOutput(step.output);
   if (output && typeof output === 'object' && !Array.isArray(output)) {
     const value = output as Record<string, unknown>;
@@ -89,44 +102,56 @@ export function stepSummary(step: AgentStep): string {
     }
     const visible = value.visible as Record<string, unknown> | undefined;
     if (visible && typeof visible === 'object' && typeof visible.rows_total === 'number') {
-      return `${plural(visible.rows_total, 'matching event')} on screen`;
+      return countPhrase('matchingOnScreen', visible.rows_total);
     }
     const state = value.state as Record<string, unknown> | undefined;
     if (state && typeof state === 'object' && typeof state.result_count === 'number') {
-      return `${plural(state.result_count, 'matching event')} on screen`;
+      return countPhrase('matchingOnScreen', state.result_count);
     }
     if (Array.isArray(value.buckets) && typeof value.total_count === 'number') {
-      return `${plural(value.total_count, 'event')} in ${plural(value.buckets.length, 'bucket')}`;
+      return t('agent.eventsInBuckets', {
+        events: countPhrase('eventsTotal', value.total_count),
+        buckets: countPhrase('bucket', value.buckets.length),
+      });
     }
-    if (Array.isArray(value.fields)) return `${plural(value.fields.length, 'field')} broken down`;
+    if (Array.isArray(value.fields)) return countPhrase('fieldsBrokenDown', value.fields.length);
     if (step.tool === 'log_context' && Array.isArray(value.logs)) {
-      return plural(value.logs.length, 'nearby event');
+      return countPhrase('nearbyEvent', value.logs.length);
     }
     if (externalTool(step.tool) && typeof value.text === 'string') {
-      const first = value.text.split('\n').find((line) => line.trim()) || 'Done';
+      const first = value.text.split('\n').find((line) => line.trim()) || t('agent.doneFallback');
       return first.length > 120 ? `${first.slice(0, 119)}…` : first;
     }
     if (step.tool === 'log_patterns' && typeof value.scanned === 'number') {
       const patterns = typeof value.distinct_patterns === 'number' ? value.distinct_patterns : 0;
-      return `${plural(patterns, 'pattern')} in ${plural(value.scanned, 'event')}`;
+      return t('agent.patternsInEvents', {
+        patterns: countPhrase('pattern', patterns),
+        scanned: countPhrase('eventsTotal', value.scanned),
+      });
     }
     if (step.tool === 'save_view' && typeof value.name === 'string') {
       const rows =
-        typeof value.matching_rows === 'number' ? ` (${plural(value.matching_rows, 'event')})` : '';
-      return `Saved “${value.name}”${rows}`;
+        typeof value.matching_rows === 'number'
+          ? ` (${countPhrase('eventsTotal', value.matching_rows)})`
+          : '';
+      return `${t('agent.savedView', { name: value.name })}${rows}`;
     }
     const baseline = value.baseline as Record<string, unknown> | undefined;
     const incident = value.incident as Record<string, unknown> | undefined;
     if (typeof baseline?.total_count === 'number' && typeof incident?.total_count === 'number') {
-      const ratio = typeof value.rate_ratio === 'number' ? `, ${value.rate_ratio}× the rate` : '';
-      return `${baseline.total_count.toLocaleString()} before, ${incident.total_count.toLocaleString()} during${ratio}`;
+      const ratio = typeof value.rate_ratio === 'number' ? t('agent.headlineRatio', { ratio: value.rate_ratio }) : '';
+      return `${t('agent.headlineCompare', {
+        before: baseline.total_count.toLocaleString(),
+        during: incident.total_count.toLocaleString(),
+      })}${ratio}`;
     }
-    if (typeof value.total_count === 'number') return plural(value.total_count, 'matching event');
+    if (typeof value.total_count === 'number') return countPhrase('matchingEvent', value.total_count);
     if (typeof value.rows_stored === 'number')
-      return `${plural(value.rows_stored, 'event')} imported`;
+      return t('agent.eventsImported', { events: countPhrase('eventsTotal', value.rows_stored) });
     if (value.import && typeof value.import === 'object') {
       const stored = (value.import as Record<string, unknown>).rows_stored;
-      if (typeof stored === 'number') return `${plural(stored, 'event')} imported`;
+      if (typeof stored === 'number')
+        return t('agent.eventsImported', { events: countPhrase('eventsTotal', stored) });
     }
     if (Array.isArray(value.imports)) {
       const stored = value.imports.reduce(
@@ -134,23 +159,29 @@ export function stepSummary(step: AgentStep): string {
           sum + (Number((entry as Record<string, unknown>)?.rows_stored) || 0),
         0
       );
-      return `${plural(value.imports.length, 'file')}, ${plural(stored, 'event')} imported`;
+      return t('agent.filesEventsImported', {
+        files: countPhrase('file', value.imports.length),
+        events: countPhrase('eventsTotal', stored),
+      });
     }
-    if (Array.isArray(value.sources)) return plural(value.sources.length, 'source');
-    if (typeof value.count === 'number') return plural(value.count, 'result');
-    if (Array.isArray(value.logs)) return plural(value.logs.length, 'event');
-    if (Array.isArray(value.patterns)) return plural(value.patterns.length, 'pattern');
+    if (Array.isArray(value.sources)) return countPhrase('source', value.sources.length);
+    if (typeof value.count === 'number') return countPhrase('result', value.count);
+    if (Array.isArray(value.logs)) return countPhrase('eventsTotal', value.logs.length);
+    if (Array.isArray(value.patterns)) return countPhrase('pattern', value.patterns.length);
     if (typeof value.status === 'string' && value.status.trim()) {
       return value.status.trim().replace(/^./, (c) => c.toUpperCase());
     }
-    if (value._truncated === true) return 'Result shortened when saved';
+    if (value._truncated === true) return t('agent.resultShortened');
   }
-  if (Array.isArray(output)) return plural(output.length, 'item');
+  if (Array.isArray(output)) return countPhrase('item', output.length);
   if (typeof output === 'string' && output.trim()) {
     const first = output.split('\n').find((line) => line.trim()) || '';
     return first.length > 120 ? `${first.slice(0, 119)}…` : first;
   }
-  return firstString(step.input || {}, ['query', 'path', 'url', 'log_group', 'source']) || 'Done';
+  return (
+    firstString(step.input || {}, ['query', 'path', 'url', 'log_group', 'source']) ||
+    t('agent.doneFallback')
+  );
 }
 
 const wireToStep = (wire: AgentWireStep, fallbackId: string): AgentStep => {
@@ -378,15 +409,16 @@ export function buildMessages(turns: AgentTurn[]): AgentMessage[] {
 
 /** What a pending turn is doing right now, in plain words. */
 export function liveActivity(turn: AgentTurn, waitingForApproval: boolean): string {
-  if (waitingForApproval) return 'Waiting for your approval';
+  if (waitingForApproval) return t('agent.activityWaiting');
   const last = turn.items[turn.items.length - 1];
   const running = [...turn.items]
     .reverse()
     .find((item) => item.kind === 'step' && item.step.status === 'running');
   if (running && running.kind === 'step')
-    return `Running ${toolLabel(running.step.tool).toLowerCase()}`;
-  if (last?.kind === 'thinking' && last.ms === undefined) return 'Thinking';
-  if (last?.kind === 'text' && last.text) return 'Writing the answer';
-  if (!turn.items.length) return turn.round === undefined ? 'Starting' : 'Thinking';
-  return 'Reading the results';
+    return t('agent.activityRunning', { tool: toolLabel(running.step.tool).toLowerCase() });
+  if (last?.kind === 'thinking' && last.ms === undefined) return t('agent.activityThinking');
+  if (last?.kind === 'text' && last.text) return t('agent.activityWriting');
+  if (!turn.items.length)
+    return turn.round === undefined ? t('agent.activityStarting') : t('agent.activityThinking');
+  return t('agent.activityReading');
 }

@@ -946,7 +946,7 @@
   .ls-caret,
   .ls-run-pulse,
   [data-agent-activity] .ls-header-agent::after,
-  [data-agent-activity] .ls-workspace-rail button[aria-label='Agent']::after {
+  [data-agent-activity] .ls-workspace-rail button[data-rail-id='agent']::after {
     animation: none;
   }
 }
@@ -1754,11 +1754,11 @@
    A turn runs or waits for approval while the dock may be closed: a small
    dot on the header and rail Agent buttons (set on <html> by lib/agent-run). */
 [data-agent-activity] .ls-header-agent,
-[data-agent-activity] .ls-workspace-rail button[aria-label='Agent'] {
+[data-agent-activity] .ls-workspace-rail button[data-rail-id='agent'] {
   position: relative;
 }
 [data-agent-activity] .ls-header-agent::after,
-[data-agent-activity] .ls-workspace-rail button[aria-label='Agent']::after {
+[data-agent-activity] .ls-workspace-rail button[data-rail-id='agent']::after {
   content: '';
   position: absolute;
   top: 3px;
@@ -1771,7 +1771,7 @@
   animation: ls-pulse 1.4s ease-in-out infinite;
 }
 [data-agent-activity='approval'] .ls-header-agent::after,
-[data-agent-activity='approval'] .ls-workspace-rail button[aria-label='Agent']::after {
+[data-agent-activity='approval'] .ls-workspace-rail button[data-rail-id='agent']::after {
   background: var(--ls-warn);
   animation: none;
 }

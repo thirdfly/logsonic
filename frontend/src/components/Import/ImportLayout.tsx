@@ -1,6 +1,7 @@
 import { ArrowLeft } from 'lucide-react';
 import { FC, ReactNode } from 'react';
 
+import { useT } from '@/lib/i18n';
 import { RAIL_W, brandCellWidth } from '@/lib/layout-constants';
 import { isNativeShell } from '@/lib/native';
 
@@ -31,6 +32,7 @@ export const ImportLayout: FC<ImportLayoutProps> = ({
   children,
 }) => {
   const native = isNativeShell();
+  const t = useT();
   const brandW = brandCellWidth();
   return (
     <div className="ls-imp-page">
@@ -50,18 +52,23 @@ export const ImportLayout: FC<ImportLayoutProps> = ({
         >
           <span style={{ color: 'var(--ls-text-3)' }}>LogSonic</span>
           <span style={{ color: 'var(--ls-text-4)', margin: '0 6px' }}>/</span>
-          <span style={{ color: 'var(--ls-text)' }}>Import</span>
+          <span style={{ color: 'var(--ls-text)' }}>{t('import.title')}</span>
           {fileCount > 0 && (
             <span
               className="ls-imp-mono"
               style={{ marginLeft: 6, fontSize: 11.5, color: 'var(--ls-text-3)' }}
             >
-              · {fileCount} file{fileCount === 1 ? '' : 's'}
+              {t('import.fileCount', {
+                count: fileCount,
+                unit: fileCount === 1 ? 'file' : 'files',
+              })}
             </span>
           )}
         </div>
         <div className="flex items-center" style={{ gap: 12 }}>
-          <span className="ls-imp-mode-pill">{native ? 'Native path' : 'Browser upload'}</span>
+          <span className="ls-imp-mode-pill">
+            {native ? t('import.modeNative') : t('import.modeBrowser')}
+          </span>
           <button
             type="button"
             onClick={onLeave}
@@ -75,8 +82,14 @@ export const ImportLayout: FC<ImportLayoutProps> = ({
           </button>
         </div>
       </div>
-      <div className="ls-imp-body" style={{ marginLeft: RAIL_W }}>{children}</div>
-      {actions && <div className="ls-imp-footbar" style={{ marginLeft: RAIL_W }}>{actions}</div>}
+      <div className="ls-imp-body" style={{ marginLeft: RAIL_W }}>
+        {children}
+      </div>
+      {actions && (
+        <div className="ls-imp-footbar" style={{ marginLeft: RAIL_W }}>
+          {actions}
+        </div>
+      )}
     </div>
   );
 };

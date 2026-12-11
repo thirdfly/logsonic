@@ -3,6 +3,8 @@ import { FC } from 'react';
 
 import { useFilePicker } from './hooks/useFilePicker';
 
+import { useT } from '@/lib/i18n';
+
 interface DropZoneProps {
   native: boolean;
   onFiles: (files: File[]) => void;
@@ -15,6 +17,7 @@ interface DropZoneProps {
  */
 export const DropZone: FC<DropZoneProps> = ({ native, onFiles }) => {
   const { input, browse, over, dropHandlers } = useFilePicker(onFiles);
+  const t = useT();
 
   return (
     <div
@@ -36,16 +39,14 @@ export const DropZone: FC<DropZoneProps> = ({ native, onFiles }) => {
           <Upload size={28} strokeWidth={2} />
         </div>
         <div style={{ fontSize: 17, fontWeight: 600, lineHeight: 1.3, color: 'var(--ls-text)' }}>
-          Drop log files here to get started
+          {t('import.dropTitle')}
         </div>
         <div style={{ marginTop: 8, fontSize: 13.5, lineHeight: 1.5, color: 'var(--ls-text-2)' }}>
           {/* The handoff's "drop a folder from Finder" copy is not true yet:
               window drops are scheduled for macos-b3, and a drop here still
               goes through the browser File route. Dock / Open With hand
               over paths (now-08), which is what "read in place" means. */}
-          {native
-            ? 'or click to browse · files opened via the Dock or Finder are read in place'
-            : 'or click to browse · detection starts the moment files land'}
+          {native ? t('import.dropNativeSubtitle') : t('import.dropBrowserSubtitle')}
         </div>
         <div className="flex justify-center" style={{ gap: 7, marginTop: 18 }}>
           <span className="ls-imp-pill">.log</span>
@@ -55,7 +56,7 @@ export const DropZone: FC<DropZoneProps> = ({ native, onFiles }) => {
         </div>
       </div>
       <div className="ls-imp-mono" style={{ fontSize: 12, color: 'var(--ls-text-3)' }}>
-        up to 5 GiB per file · detection runs automatically
+        {t('import.dropFootnote')}
       </div>
     </div>
   );

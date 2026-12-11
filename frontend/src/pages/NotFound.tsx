@@ -1,6 +1,9 @@
 import { Link } from 'react-router-dom';
 
+import { useT } from '@/lib/i18n';
+
 const NotFound = () => {
+  const t = useT();
   return (
     <div
       className="min-h-screen flex items-center justify-center"
@@ -14,14 +17,14 @@ const NotFound = () => {
       <div className="text-center">
         <h1 className="text-4xl font-bold mb-4">404</h1>
         <p className="text-xl mb-4" style={{ color: 'var(--ls-text-2)' }}>
-          Oops! The road you are looking for hasn't been found yet. .
+          {t('agent.notFoundMessage')}
         </p>
         <Link
           to="/"
           className="underline"
           style={{ color: 'var(--ls-accent)' }}
         >
-          Come back home
+          {t('agent.notFoundBack')}
         </Link>
       </div>
     </div>

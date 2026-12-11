@@ -3,6 +3,8 @@ import { cn } from '@/lib/utils';
 import { ChevronLeft, ChevronRight, FilterX, Palette } from 'lucide-react';
 import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 
+import { useT } from '@/lib/i18n';
+
 // Sidebar width constants - adjust these values to change all sidebar dimensions
 export const SIDEBAR_WIDTHS = {
   COLLAPSED: 64,  // Width in pixels when sidebar is collapsed
@@ -31,14 +33,15 @@ export type CollapsePanelButtonProps = {
 export const CollapsePanelButton = ({ isCollapsed, onClick }: CollapsePanelButtonProps) => {
   const baseClasses = "h-6 w-6 text-slate-600 hover:text-slate-900 hover:bg-slate-100";
   const positionClasses = isCollapsed ? "absolute top-2 right-2 z-10" : "absolute top-2 right-2 z-10";
-  
+  const t = useT();
+
   return (
-    <Button 
-      variant="ghost" 
-      size="icon" 
+    <Button
+      variant="ghost"
+      size="icon"
       onClick={onClick}
       className={`${baseClasses} ${positionClasses}`}
-      aria-label={isCollapsed ? "Expand panel" : "Collapse panel"}
+      aria-label={isCollapsed ? t('home.expandPanel') : t('home.collapsePanel')}
     >
       {isCollapsed ? <ChevronRight className="h-3 w-3" /> : <ChevronLeft className="h-3 w-3" />}
     </Button>
@@ -88,6 +91,7 @@ export const LeftPanelContent = ({
   activeTabId,
   onActiveTabChange,
 }: LeftPanelContentProps) => {
+  const t = useT();
   const [internalActiveTab, setInternalActiveTab] = useState<string>(tabs.length > 0 ? tabs[0].id : '');
   const activeTab = activeTabId ?? internalActiveTab;
   const setActiveTab = (id: string) => {
@@ -100,13 +104,13 @@ export const LeftPanelContent = ({
     {
       id: 'filter',
       icon: <FilterX className="h-4 w-4" />,
-      label: 'Filter',
+      label: t('home.tabFilter'),
       content: children
     },
     {
       id: 'styling',
       icon: <Palette className="h-4 w-4" />,
-      label: 'Styling',
+      label: t('home.tabStyling'),
       content: null
     }
   ];
@@ -210,8 +214,8 @@ export const LeftPanelContent = ({
               onClick={onToggleCollapse}
               className="h-6 w-6 mx-auto"
               style={{ color: 'var(--ls-text-2)' }}
-              aria-label="Expand sidebar"
-              title="Expand sidebar"
+              aria-label={t('home.expandSidebar')}
+              title={t('home.expandSidebar')}
             >
               <ChevronRight className="h-3.5 w-3.5" />
             </Button>
@@ -238,8 +242,8 @@ export const LeftPanelContent = ({
               onClick={onToggleCollapse}
               className="h-6 w-6 flex-shrink-0"
               style={{ color: 'var(--ls-text-2)' }}
-              aria-label="Collapse"
-              title="Collapse sidebar"
+              aria-label={t('home.collapse')}
+              title={t('home.collapseSidebar')}
             >
               <ChevronLeft className="h-3.5 w-3.5" />
             </Button>
@@ -313,7 +317,7 @@ export const LeftPanelContent = ({
         <div
           role="separator"
           aria-orientation="vertical"
-          aria-label="Resize sidebar"
+          aria-label={t('home.resizeSidebar')}
           aria-valuemin={SIDEBAR_MIN_WIDTH}
           aria-valuemax={SIDEBAR_MAX_WIDTH}
           aria-valuenow={effectiveExpandedWidth}
@@ -329,7 +333,7 @@ export const LeftPanelContent = ({
               onSidebarWidthChange(Math.max(SIDEBAR_MIN_WIDTH, effectiveExpandedWidth - 24));
             }
           }}
-          title="Drag to resize sidebar"
+          title={t('home.dragToResizeSidebar')}
           style={{ background: 'transparent' }}
           onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--ls-accent-softer)')}
           onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}

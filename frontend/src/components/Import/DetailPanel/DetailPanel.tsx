@@ -9,6 +9,7 @@ import { TimestampTab } from './TimestampTab';
 
 import type { ImportFile, Pattern } from '../types';
 
+import { useT } from '@/lib/i18n';
 import { useImportStore, type DetailTab } from '@/stores/useImportStore';
 
 interface DetailPanelProps {
@@ -20,10 +21,10 @@ interface DetailPanelProps {
   onReparse: (fileId: string) => Promise<void>;
 }
 
-const TABS: { id: DetailTab; label: string }[] = [
-  { id: 'pattern', label: 'Pattern' },
-  { id: 'timestamp', label: 'Timestamp' },
-  { id: 'options', label: 'Options' },
+const TABS: { id: DetailTab; labelKey: string }[] = [
+  { id: 'pattern', labelKey: 'import.tabPattern' },
+  { id: 'timestamp', labelKey: 'import.tabTimestamp' },
+  { id: 'options', labelKey: 'import.tabOptions' },
 ];
 
 /**
@@ -39,6 +40,7 @@ export const DetailPanel: FC<DetailPanelProps> = ({
 }) => {
   const tab = useImportStore((s) => s.detailTab);
   const setTab = useImportStore((s) => s.setDetailTab);
+  const t = useT();
   const needsTs =
     file.timestampInference &&
     (file.timestampInference.status === 'ambiguous' ||
@@ -46,7 +48,10 @@ export const DetailPanel: FC<DetailPanelProps> = ({
     !file.timestampConfirmed;
 
   return (
-    <section className="ls-imp-pane ls-rise" aria-label={`Configure ${file.fileName}`}>
+    <section
+      className="ls-imp-pane ls-rise"
+      aria-label={t('import.configureAria', { name: file.fileName })}
+    >
       <div style={{ padding: '12px 14px 10px', borderBottom: '1px solid var(--ls-border-subtle)' }}>
         <button
           type="button"
@@ -54,7 +59,7 @@ export const DetailPanel: FC<DetailPanelProps> = ({
           style={{ gap: 4 }}
           onClick={onBack}
         >
-          <ArrowLeft size={12} /> Back to files
+          <ArrowLeft size={12} /> {t('import.backToFiles')}
         </button>
         <div
           className="truncate"
@@ -68,23 +73,28 @@ export const DetailPanel: FC<DetailPanelProps> = ({
           style={{ marginTop: 2, fontSize: 11.5, color: 'var(--ls-text-3)' }}
         >
           {file.fileSize > 0 ? `${formatSize(file.fileSize)} · ` : ''}
-          {file.approxLines > 0 ? `~${file.approxLines.toLocaleString()} lines` : 'reading…'}
+          {file.approxLines > 0
+            ? t('import.approxLines', { count: file.approxLines.toLocaleString() })
+            : t('import.reading')}
         </div>
       </div>
 
       <div className="ls-imp-tabs" role="tablist">
-        {TABS.map((t) => (
+        {TABS.map((tabDef) => (
           <button
-            key={t.id}
+            key={tabDef.id}
             type="button"
             role="tab"
-            aria-selected={tab === t.id}
-            className={`ls-imp-tab${tab === t.id ? ' ls-imp-tab--active' : ''}`}
-            onClick={() => setTab(t.id)}
+            aria-selected={tab === tabDef.id}
+            className={`ls-imp-tab${tab === tabDef.id ? ' ls-imp-tab--active' : ''}`}
+            onClick={() => setTab(tabDef.id)}
           >
-            {t.label}
-            {t.id === 'timestamp' && needsTs && (
-              <span style={{ marginLeft: 5, color: 'var(--ls-warn)' }} aria-label="needs attention">
+            {t(tabDef.labelKey)}
+            {tabDef.id === 'timestamp' && needsTs && (
+              <span
+                style={{ marginLeft: 5, color: 'var(--ls-warn)' }}
+                aria-label={t('import.needsAttention')}
+              >
                 ●
               </span>
             )}

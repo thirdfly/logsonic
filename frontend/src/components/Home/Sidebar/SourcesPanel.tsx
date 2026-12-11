@@ -26,6 +26,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useToast } from '@/components/ui/use-toast';
+import { useT } from '@/lib/i18n';
 import { useImportStore } from '@/stores/useImportStore';
 import {
   sourceErrorMessage,
@@ -42,36 +43,42 @@ const n = (v: number) => v.toLocaleString();
 /** The last path segment — what a person recognises; the full path goes in the title. */
 const basename = (path: string): string => path.split('/').filter(Boolean).pop() ?? path;
 
-const originLabel = (e: SourceEntry): string => {
+type TFunc = (key: string, vars?: Record<string, string | number>) => string;
+
+const originLabel = (t: TFunc, e: SourceEntry): string => {
   switch (e.origin.kind) {
     case 'file':
-      return e.origin.path ? `From ${basename(e.origin.path)}` : 'Uploaded from the browser';
+      return e.origin.path ? t('home.originFile', { name: basename(e.origin.path) }) : t('home.originUpload');
     case 'tail':
-      return `Live tail of ${e.origin.path ? basename(e.origin.path) : 'a file'}`;
+      return t('home.originTail', { name: e.origin.path ? basename(e.origin.path) : t('home.tailFileWord') });
     case 'stdin':
-      return 'Piped in on stdin';
+      return t('home.originStdin');
     case 'watch':
-      return `Watched folder ${e.origin.path ?? ''}`.trim();
+      return t('home.originWatch', { path: e.origin.path ?? '' }).trim();
     case 'otlp':
-      return `OTLP from ${e.origin.host ?? 'a collector'}`;
+      return t('home.originOtlp', { host: e.origin.host ?? t('home.otlpCollector') });
     case 'case':
-      return 'Case file';
+      return t('home.originCase');
     default:
-      return 'Found in the index (origin unknown)';
+      return t('home.originUnknown');
   }
 };
 
-const daySpan = (e: SourceEntry): string => {
-  if (e.days.length === 0) return 'no days';
+const daySpan = (t: TFunc, e: SourceEntry): string => {
+  if (e.days.length === 0) return t('home.daySpanNone');
   if (e.days.length === 1) return e.days[0];
-  return `${e.days[0]} to ${e.days[e.days.length - 1]}`;
+  return t('home.daySpanRange', { a: e.days[0], b: e.days[e.days.length - 1] });
 };
 
-const lastImport = (e: SourceEntry): string | null => {
+const lastImport = (t: TFunc, e: SourceEntry): string | null => {
   const last = e.imports[e.imports.length - 1];
   if (!last) return null;
   const at = new Date(last.at);
-  return `Last import ${at.toLocaleDateString()} ${at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}, ${n(last.rows)} rows`;
+  return t('home.lastImport', {
+    date: at.toLocaleDateString(),
+    time: at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    n: n(last.rows),
+  });
 };
 
 /**
@@ -100,6 +107,7 @@ export const SourcesPanel = () => {
   } = useSourcesStore();
   const wizardImporting = useImportStore((s) => s.isUploading);
   const { toast } = useToast();
+  const t = useT();
 
   const [confirmDelete, setConfirmDelete] = useState<SourceEntry | null>(null);
   const [confirmReimport, setConfirmReimport] = useState<SourceEntry | null>(null);
@@ -122,13 +130,13 @@ export const SourcesPanel = () => {
     try {
       const { rowsDeleted } = await deleteSource(entry.name);
       toast({
-        title: `Deleted ${entry.display_name || entry.name}`,
-        description: `${n(rowsDeleted)} rows removed.`,
+        title: t('home.deletedToast', { name: entry.display_name || entry.name }),
+        description: t('home.rowsRemoved', { n: n(rowsDeleted) }),
       });
     } catch (err) {
       toast({
-        title: 'Could not delete source',
-        description: sourceErrorMessage(err, 'Try again.'),
+        title: t('home.couldNotDelete'),
+        description: sourceErrorMessage(err, t('home.tryAgainFallback')),
         variant: 'destructive',
       });
     }
@@ -146,12 +154,15 @@ export const SourcesPanel = () => {
       if (result?.state === 'done') {
         const rows = result.rowsStored > 0 ? result.rowsStored : (updated?.rows ?? 0);
         toast({
-          title: `Re-imported ${entry.display_name || entry.name}`,
-          description: `${n(rows)} rows.`,
+          title: t('home.reimportedToast', { name: entry.display_name || entry.name }),
+          description: t('home.rowsToast', { n: n(rows) }),
         });
       } else if (result) {
         toast({
-          title: `Re-import of ${entry.display_name || entry.name} ${result.state}`,
+          title: t('home.reimportStateToast', {
+            name: entry.display_name || entry.name,
+            state: result.state,
+          }),
           description: result.error ?? '',
           variant: 'destructive',
         });
@@ -159,8 +170,8 @@ export const SourcesPanel = () => {
       clearReimport(entry.name);
     } catch (err) {
       toast({
-        title: 'Could not re-import',
-        description: sourceErrorMessage(err, 'Try again.'),
+        title: t('home.couldNotReimport'),
+        description: sourceErrorMessage(err, t('home.tryAgainFallback')),
         variant: 'destructive',
       });
     }
@@ -180,18 +191,18 @@ export const SourcesPanel = () => {
       setRenaming(null);
       toast({
         title: updated.display_name
-          ? `Renamed to ${updated.display_name}`
-          : `Cleared the display name of ${updated.name}`,
+          ? t('home.renamedToast', { name: updated.display_name })
+          : t('home.clearedNameToast', { name: updated.name }),
       });
     } catch (err) {
-      setRenameError(sourceErrorMessage(err, 'Could not rename.'));
+      setRenameError(sourceErrorMessage(err, t('home.couldNotRename')));
     } finally {
       setRenameBusy(false);
     }
   };
 
   const actionsBlocked = wizardImporting;
-  const blockedReason = 'Wait for the import that is running in the wizard to finish.';
+  const blockedReason = t('home.blockedReason');
 
   const renderReimportRow = (r: ReimportInFlight) => (
     <div
@@ -212,7 +223,7 @@ export const SourcesPanel = () => {
         {r.name}
       </span>
       <span className="text-[10.5px]" style={{ ...mono, color: 'var(--ls-text-3)' }}>
-        re-importing, {n(r.rowsStored)} rows
+        {t('home.reimportingLabel', { n: n(r.rowsStored) })}
       </span>
     </div>
   );
@@ -255,10 +266,10 @@ export const SourcesPanel = () => {
           </span>
           <span className="text-[10.5px]" style={{ ...mono, color: 'var(--ls-text-3)' }}>
             {reimporting
-              ? `re-importing, ${n(reimporting.rowsStored)} rows`
+              ? t('home.reimportingLabel', { n: n(reimporting.rowsStored) })
               : deleting.has(e.name)
-                ? 'deleting…'
-                : `${n(e.rows)} rows`}
+                ? t('home.deletingLabel')
+                : t('home.rowsCount', { n: n(e.rows) })}
           </span>
         </button>
         {open && (
@@ -268,21 +279,27 @@ export const SourcesPanel = () => {
           >
             {e.display_name && (
               <p>
-                Stored as <code style={mono}>{e.name}</code>
+                {t('home.storedAs')} <code style={mono}>{e.name}</code>
               </p>
             )}
             <p>
-              {e.days.length} {e.days.length === 1 ? 'day' : 'days'}, {daySpan(e)}
+              {t('home.daysSummary', {
+                days: t(
+                  e.days.length === 1 ? 'home.daysCountOne' : 'home.daysCountMany',
+                  { n: e.days.length }
+                ),
+                span: daySpan(t, e),
+              })}
             </p>
-            <p className="truncate" title={e.origin.path ?? originLabel(e)}>
-              {originLabel(e)}
+            <p className="truncate" title={e.origin.path ?? originLabel(t, e)}>
+              {originLabel(t, e)}
             </p>
             {e.pattern_name && (
               <p>
-                Pattern <code style={mono}>{e.pattern_name}</code>
+                {t('home.patternLabel')} <code style={mono}>{e.pattern_name}</code>
               </p>
             )}
-            {lastImport(e) && <p>{lastImport(e)}</p>}
+            {lastImport(t, e) && <p>{lastImport(t, e)}</p>}
             <div className="flex items-center gap-1 pt-1">
               <Button
                 size="sm"
@@ -291,7 +308,7 @@ export const SourcesPanel = () => {
                 onClick={() => openRename(e)}
                 disabled={busy}
               >
-                Rename
+                {t('home.rename')}
               </Button>
               <TooltipProvider>
                 <Tooltip delayDuration={300}>
@@ -304,7 +321,7 @@ export const SourcesPanel = () => {
                         onClick={() => setConfirmReimport(e)}
                         disabled={busy || actionsBlocked || !canReimport}
                       >
-                        Re-import
+                        {t('home.reimport')}
                       </Button>
                     </span>
                   </TooltipTrigger>
@@ -312,7 +329,7 @@ export const SourcesPanel = () => {
                     <TooltipContent side="bottom" className="text-xs">
                       {actionsBlocked
                         ? blockedReason
-                        : 'No file path to re-import from — this was uploaded from the browser.'}
+                        : t('home.reimportNoPath')}
                     </TooltipContent>
                   )}
                 </Tooltip>
@@ -328,7 +345,7 @@ export const SourcesPanel = () => {
                         onClick={() => setConfirmDelete(e)}
                         disabled={busy || actionsBlocked}
                       >
-                        Delete
+                        {t('home.delete')}
                       </Button>
                     </span>
                   </TooltipTrigger>
@@ -363,15 +380,15 @@ export const SourcesPanel = () => {
           className="flex-1 text-[12px] font-semibold tracking-tight"
           style={{ color: 'var(--ls-text)' }}
         >
-          Sources
+          {t('home.tabSources')}
         </span>
         {isLoading ? (
           <Loader2 className="h-3.5 w-3.5 animate-spin" style={{ color: 'var(--ls-text-3)' }} />
         ) : (
           <button
             type="button"
-            aria-label="Refresh sources"
-            title="Refresh"
+            aria-label={t('home.refreshSourcesAria')}
+            title={t('home.refresh')}
             className="rounded p-0.5"
             onClick={() => void fetchSources()}
           >
@@ -384,18 +401,18 @@ export const SourcesPanel = () => {
         <p className="px-1 py-2 text-[11px]" style={{ color: 'var(--ls-err)' }}>
           {error}{' '}
           <button type="button" className="underline" onClick={() => void fetchSources()}>
-            Try again
+            {t('home.tryAgain')}
           </button>
         </p>
       )}
 
       {showEmpty && (
         <p className="px-1 py-4 text-[11px]" style={{ color: 'var(--ls-text-3)' }}>
-          No sources yet.{' '}
+          {t('home.sourcesEmptyPrefix')}{' '}
           <Link to="/import" className="underline" style={{ color: 'var(--ls-accent-text)' }}>
-            Import a log file
+            {t('home.importLogFile')}
           </Link>{' '}
-          to get started.
+          {t('home.sourcesEmptySuffix')}
         </p>
       )}
 
@@ -406,32 +423,35 @@ export const SourcesPanel = () => {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              Delete {confirmDelete?.display_name || confirmDelete?.name}?
+              {t('home.deleteConfirmTitle', { name: confirmDelete?.display_name || confirmDelete?.name })}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {confirmDelete && (
                 <>
-                  Removes {n(confirmDelete.rows)} rows from {confirmDelete.days.length}{' '}
-                  {confirmDelete.days.length === 1 ? 'day' : 'days'}.
+                  {t('home.sourcesDeleteDesc', {
+                    rows: n(confirmDelete.rows),
+                    days: confirmDelete.days.length,
+                    unit: confirmDelete.days.length === 1 ? t('home.dayUnitOne') : t('home.dayUnitMany'),
+                  })}
                   {confirmDelete.origin.path && (
                     <>
                       {' '}
-                      The file at <code style={mono}>{confirmDelete.origin.path}</code> is not
-                      touched.
+                      {t('home.fileKeptPrefix')} <code style={mono}>{confirmDelete.origin.path}</code>{' '}
+                      {t('home.fileKeptSuffix')}
                     </>
                   )}{' '}
-                  This can't be undone.
+                  {t('home.cannotUndo')}
                 </>
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('home.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               className="ls-danger-action text-white"
               onClick={() => void handleDelete()}
             >
-              Delete source
+              {t('home.deleteSourceAction')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -444,27 +464,30 @@ export const SourcesPanel = () => {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              Re-import {confirmReimport?.display_name || confirmReimport?.name}?
+              {t('home.reimportConfirmTitle', { name: confirmReimport?.display_name || confirmReimport?.name })}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {confirmReimport && (
                 <>
-                  Deletes its {n(confirmReimport.rows)} rows, then imports{' '}
-                  <code style={mono}>{confirmReimport.origin.path}</code> again
+                  {t('home.reimportDesc', { rows: n(confirmReimport.rows) })}{' '}
+                  <code style={mono}>{confirmReimport.origin.path}</code>{' '}
+                  {t('home.reimportAgain')}
                   {confirmReimport.pattern_name && (
                     <>
                       {' '}
-                      with the <code style={mono}>{confirmReimport.pattern_name}</code> pattern
+                      {t('home.reimportPatternPrefix')}{' '}
+                      <code style={mono}>{confirmReimport.pattern_name}</code>{' '}
+                      {t('home.reimportPatternSuffix')}
                     </>
                   )}
-                  . The rows are gone until the import finishes.
+                  {t('home.reimportGone')}
                 </>
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void handleReimport()}>Re-import</AlertDialogAction>
+            <AlertDialogCancel>{t('home.cancel')}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void handleReimport()}>{t('home.reimport')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -472,20 +495,20 @@ export const SourcesPanel = () => {
       <Dialog open={renaming !== null} onOpenChange={(o) => !o && setRenaming(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Rename {renaming?.name}</DialogTitle>
+            <DialogTitle>{t('home.renameTitle', { name: renaming?.name })}</DialogTitle>
             <DialogDescription>
-              Changes how this source is shown here. Searches by the old and new names both keep
-              working; the stored name <code style={mono}>{renaming?.name}</code> stays the same.
+              {t('home.renameDescPrefix')} <code style={mono}>{renaming?.name}</code>{' '}
+              {t('home.renameDescSuffix')}
             </DialogDescription>
           </DialogHeader>
           <Input
-            aria-label="Display name"
+            aria-label={t('home.displayNameAria')}
             value={renameValue}
             onChange={(e) => setRenameValue(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !renameBusy) void handleRename();
             }}
-            placeholder="Display name (empty to clear)"
+            placeholder={t('home.displayNamePlaceholder')}
             autoFocus
           />
           {renameError && (
@@ -495,10 +518,10 @@ export const SourcesPanel = () => {
           )}
           <DialogFooter>
             <Button variant="ghost" onClick={() => setRenaming(null)} disabled={renameBusy}>
-              Cancel
+              {t('home.cancel')}
             </Button>
             <Button onClick={() => void handleRename()} disabled={renameBusy}>
-              {renameBusy ? 'Saving…' : 'Save name'}
+              {renameBusy ? t('home.saving') : t('home.saveName')}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -28,6 +28,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/use-toast';
 import { deleteStorageDay, getStorage, updateStorage } from '@/lib/api-client';
 import { apiErrorMessage } from '@/lib/api-errors';
+import { useT } from '@/lib/i18n';
 import { isNativeShell, revealStoragePath } from '@/lib/native';
 import { formatBytes } from '@/lib/utils';
 import { refreshAfterMutation } from '@/stores/useSourcesStore';
@@ -40,16 +41,18 @@ const label = settingsLabel;
 const note = settingsNote;
 const n = (v: number) => v.toLocaleString();
 
-const retentionSourceLine = (s: StorageResponse): string => {
+type Translate = (key: string, vars?: Record<string, string | number>) => string;
+
+const retentionSourceLine = (s: StorageResponse, t: Translate): string => {
   switch (s.retention_source) {
     case 'config':
       return s.retention_default > 0
-        ? `Set here, overriding the -retention-days ${s.retention_default} the server was started with.`
-        : 'Set here.';
+        ? t('settings.retentionSetOverride', { days: s.retention_default })
+        : t('settings.retentionSetHere');
     case 'flag':
-      return 'From the -retention-days flag or RETENTION_DAYS the server was started with.';
+      return t('settings.retentionFromFlag');
     default:
-      return 'Nothing set: logs are kept until you delete them.';
+      return t('settings.retentionNone');
   }
 };
 
@@ -60,6 +63,7 @@ const retentionSourceLine = (s: StorageResponse): string => {
  */
 const StorageSettings: FC = () => {
   const { toast } = useToast();
+  const t = useT();
   const [storage, setStorage] = useState<StorageResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [retentionInput, setRetentionInput] = useState('');
@@ -74,9 +78,9 @@ const StorageSettings: FC = () => {
       setRetentionInput(String(s.retention_days));
       setError(null);
     } catch (err) {
-      setError(apiErrorMessage(err, 'Could not load storage settings.'));
+      setError(apiErrorMessage(err, t('settings.loadError')));
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void load();
@@ -101,17 +105,19 @@ const StorageSettings: FC = () => {
       toast({
         title:
           days === null
-            ? 'Retention override cleared'
+            ? t('settings.retentionCleared')
             : days === 0
-              ? 'Retention off — logs are kept forever'
-              : `Retention set to ${days} ${days === 1 ? 'day' : 'days'}`,
-        description: days === null ? retentionSourceLine(s) : undefined,
+              ? t('settings.retentionOff')
+              : days === 1
+                ? t('settings.retentionSetOne', { count: days })
+                : t('settings.retentionSetMany', { count: days }),
+        description: days === null ? retentionSourceLine(s, t) : undefined,
       });
       await refreshAfterMutation();
     } catch (err) {
       toast({
-        title: 'Could not save retention',
-        description: apiErrorMessage(err, 'Try again.'),
+        title: t('settings.retentionSaveError'),
+        description: apiErrorMessage(err, t('settings.tryAgainDot')),
         variant: 'destructive',
       });
     } finally {
@@ -126,13 +132,16 @@ const StorageSettings: FC = () => {
     setDeletingDay(day.date);
     try {
       const resp = await deleteStorageDay(day.date);
-      toast({ title: `Deleted ${day.date}`, description: `${n(resp.rows_deleted)} rows removed.` });
+      toast({
+        title: t('settings.deletedDayToast', { date: day.date }),
+        description: t('settings.rowsRemovedDesc', { count: n(resp.rows_deleted) }),
+      });
       await load();
       await refreshAfterMutation();
     } catch (err) {
       toast({
-        title: `Could not delete ${day.date}`,
-        description: apiErrorMessage(err, 'Try again.'),
+        title: t('settings.deleteDayErrorToast', { date: day.date }),
+        description: apiErrorMessage(err, t('settings.tryAgainDot')),
         variant: 'destructive',
       });
     } finally {
@@ -143,8 +152,8 @@ const StorageSettings: FC = () => {
   const reveal = () => {
     if (!revealStoragePath()) {
       toast({
-        title: 'Reveal in Finder is only available in the LogSonic app',
-        description: 'Copy the path instead.',
+        title: t('settings.revealAppOnly'),
+        description: t('settings.copyInstead'),
       });
     }
   };
@@ -153,10 +162,10 @@ const StorageSettings: FC = () => {
     <SettingsLayout>
       <div style={{ marginBottom: 4 }}>
         <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: 'var(--ls-text)' }}>
-          Storage
+          {t('settings.storageTitle')}
         </h2>
         <p style={{ margin: '4px 0 14px', fontSize: 12.5, color: 'var(--ls-text-2)' }}>
-          How long logs are kept, what is on disk, and where.
+          {t('settings.storageDesc')}
         </p>
       </div>
 
@@ -164,7 +173,7 @@ const StorageSettings: FC = () => {
         <p style={{ ...note, color: 'var(--ls-err)', marginBottom: 14 }}>
           {error}{' '}
           <button type="button" className="underline" onClick={() => void load()}>
-            Try again
+            {t('settings.tryAgain')}
           </button>
         </p>
       )}
@@ -172,10 +181,10 @@ const StorageSettings: FC = () => {
       {/* Retention */}
       <div style={card} data-testid="storage-retention">
         <div className="flex items-center justify-between" style={rowStyle(true)}>
-          <span style={label}>Keep logs for</span>
+          <span style={label}>{t('settings.keepLogsFor')}</span>
           <div className="flex items-center" style={{ gap: 8 }}>
             <Input
-              aria-label="Retention days"
+              aria-label={t('settings.retentionDaysAria')}
               inputMode="numeric"
               value={retentionInput}
               onChange={(e) => setRetentionInput(e.target.value)}
@@ -186,21 +195,21 @@ const StorageSettings: FC = () => {
               style={{ width: 88, textAlign: 'right' }}
               disabled={storage === null || saving}
             />
-            <span style={note}>days</span>
+            <span style={note}>{t('settings.daysUnit')}</span>
             <Button
               size="sm"
               onClick={() => void saveRetention(parsed)}
               disabled={!validRetention || unchanged || saving}
             >
-              {saving ? 'Saving…' : 'Save'}
+              {saving ? t('settings.saving') : t('settings.save')}
             </Button>
           </div>
         </div>
         <div style={{ ...rowStyle(false), ...note }}>
           {storage ? (
             <>
-              {storage.retention_days === 0 ? 'Kept forever. ' : ''}
-              {retentionSourceLine(storage)}{' '}
+              {storage.retention_days === 0 ? `${t('settings.keptForever')} ` : ''}
+              {retentionSourceLine(storage, t)}{' '}
               {storage.retention_source === 'config' && (
                 <button
                   type="button"
@@ -210,23 +219,20 @@ const StorageSettings: FC = () => {
                   style={{ color: 'var(--ls-accent-text)' }}
                 >
                   {storage.retention_default > 0
-                    ? `Clear and use ${storage.retention_default} days from the flag`
-                    : 'Clear the override'}
+                    ? t('settings.clearUseFlag', { days: storage.retention_default })
+                    : t('settings.clearOverride')}
                 </button>
               )}
               {!validRetention && retentionInput.trim() !== '' && (
                 <span style={{ color: 'var(--ls-err)' }}>
                   {' '}
-                  Enter a whole number from 0 to {MAX_RETENTION_DAYS}.
+                  {t('settings.invalidRetention', { max: MAX_RETENTION_DAYS })}
                 </span>
               )}
-              <div style={{ marginTop: 4 }}>
-                0 keeps everything. Older days are removed at startup, once a day, and right after
-                you save.
-              </div>
+              <div style={{ marginTop: 4 }}>{t('settings.retentionNote')}</div>
             </>
           ) : (
-            'Loading…'
+            t('common.loading')
           )}
         </div>
       </div>
@@ -234,20 +240,28 @@ const StorageSettings: FC = () => {
       {/* Days on disk */}
       <div style={card} data-testid="storage-days">
         <div className="flex items-center justify-between" style={rowStyle(true)}>
-          <span style={label}>Days on disk</span>
+          <span style={label}>{t('settings.daysOnDisk')}</span>
           <span className="ls-mono-inline">
             {storage
-              ? `${storage.days.length} ${storage.days.length === 1 ? 'day' : 'days'}, ${formatBytes(storage.total_bytes)}`
+              ? storage.days.length === 1
+                ? t('settings.daysSummaryOne', {
+                    count: storage.days.length,
+                    size: formatBytes(storage.total_bytes),
+                  })
+                : t('settings.daysSummaryMany', {
+                    count: storage.days.length,
+                    size: formatBytes(storage.total_bytes),
+                  })
               : '…'}
           </span>
         </div>
         {storage && storage.days.length === 0 && (
           <div style={{ ...rowStyle(false), ...note }}>
-            No logs stored yet.{' '}
+            {t('settings.noLogsYet')}{' '}
             <Link to="/import" className="underline" style={{ color: 'var(--ls-accent-text)' }}>
-              Import a log file
+              {t('settings.importLink')}
             </Link>{' '}
-            to get started.
+            {t('settings.toGetStarted')}
           </div>
         )}
         {storage?.days.map((d) => (
@@ -260,7 +274,7 @@ const StorageSettings: FC = () => {
             <span className="ls-mono-inline">{d.date}</span>
             <div className="flex items-center" style={{ gap: 16 }}>
               <span className="ls-mono-inline" style={{ color: 'var(--ls-text-2)' }}>
-                {n(d.rows)} rows
+                {t('settings.rowsCount', { count: n(d.rows) })}
               </span>
               <span
                 className="ls-mono-inline"
@@ -274,9 +288,13 @@ const StorageSettings: FC = () => {
                 className="ls-danger-btn h-6 px-2 text-[11px]"
                 onClick={() => setConfirmDay(d)}
                 disabled={deletingDay !== null}
-                aria-label={`Delete ${d.date}`}
+                aria-label={t('settings.deleteNamed', { name: d.date })}
               >
-                {deletingDay === d.date ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Delete'}
+                {deletingDay === d.date ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  t('common.delete')
+                )}
               </Button>
             </div>
           </div>
@@ -286,7 +304,7 @@ const StorageSettings: FC = () => {
       {/* Location */}
       <div style={card} data-testid="storage-location">
         <div className="flex items-center justify-between" style={rowStyle(true)}>
-          <span style={label}>Index folder</span>
+          <span style={label}>{t('settings.indexFolder')}</span>
           <div className="flex items-center" style={{ gap: 8, minWidth: 0 }}>
             {storage ? (
               <CopyableValue value={storage.path} />
@@ -295,13 +313,13 @@ const StorageSettings: FC = () => {
             )}
             {isNativeShell() && (
               <Button size="sm" variant="outline" onClick={reveal}>
-                <FolderOpen className="h-3.5 w-3.5" /> Reveal in Finder
+                <FolderOpen className="h-3.5 w-3.5" /> {t('settings.revealInFinder')}
               </Button>
             )}
           </div>
         </div>
         <div className="flex items-center justify-between" style={rowStyle(false)}>
-          <span style={label}>Settings file</span>
+          <span style={label}>{t('settings.settingsFile')}</span>
           {storage?.config_path ? (
             <CopyableValue value={storage.config_path} />
           ) : (
@@ -309,14 +327,14 @@ const StorageSettings: FC = () => {
           )}
         </div>
         <div style={{ ...rowStyle(false), ...note }}>
-          Retention saved here wins over the command line — see the{' '}
+          {t('settings.precedenceNote')}{' '}
           <a
             href="https://github.com/logsonic/logsonic/blob/main/docs/configuration.md#retention-precedence"
             target="_blank"
             rel="noopener noreferrer"
             className="underline"
           >
-            precedence rules
+            {t('settings.precedenceLink')}
           </a>
           .
         </div>
@@ -325,23 +343,25 @@ const StorageSettings: FC = () => {
       <AlertDialog open={confirmDay !== null} onOpenChange={(o) => !o && setConfirmDay(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete {confirmDay?.date}?</AlertDialogTitle>
+            <AlertDialogTitle>{t('settings.deleteDayConfirm', { date: confirmDay?.date ?? '' })}</AlertDialogTitle>
             <AlertDialogDescription>
               {confirmDay && (
                 <>
-                  Removes {n(confirmDay.rows)} rows ({formatBytes(confirmDay.bytes)}) from every
-                  source for that day. This can't be undone.
+                  {t('settings.deleteDayDesc', {
+                    rows: n(confirmDay.rows),
+                    size: formatBytes(confirmDay.bytes),
+                  })}
                 </>
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               className="ls-danger-action text-white"
               onClick={() => void deleteDay()}
             >
-              Delete day
+              {t('settings.deleteDayAction')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

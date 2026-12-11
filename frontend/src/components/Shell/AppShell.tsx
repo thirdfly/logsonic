@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { Outlet } from 'react-router-dom';
 
 import { LeftRail } from '@/components/Shell/LeftRail';
+import { useT } from '@/lib/i18n';
 import {
   BRAND_ICON_W,
   NATIVE_BRAND_CELL_W,
@@ -36,6 +37,7 @@ const BrandMark = () => (
 );
 
 const PageFallback = () => {
+  const t = useT();
   const brandW = brandCellWidth();
   return (
     <div
@@ -48,7 +50,7 @@ const PageFallback = () => {
     >
       <div className="text-center">
         <div className="animate-spin mb-4 h-10 w-10 border-t-2 border-b-2 border-primary rounded-full mx-auto"></div>
-        <p className="text-lg">Loading...</p>
+        <p className="text-lg">{t('leftRail.loading')}</p>
       </div>
     </div>
   );

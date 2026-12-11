@@ -2,6 +2,8 @@ import { ReactNode, useCallback, useRef, useState } from 'react';
 
 import { ACCEPT_ATTR } from './useFileIntake';
 
+import { useT } from '@/lib/i18n';
+
 /**
  * The hidden multi-file <input> plus the handlers a drop target needs.
  * Shared by the empty-state zone and the file list's "Add" button so the
@@ -10,6 +12,7 @@ import { ACCEPT_ATTR } from './useFileIntake';
 export function useFilePicker(onFiles: (files: File[]) => void) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
+  const t = useT();
 
   const onDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -50,7 +53,7 @@ export function useFilePicker(onFiles: (files: File[]) => void) {
       accept={ACCEPT_ATTR}
       multiple
       onChange={onPick}
-      aria-label="Choose log files"
+      aria-label={t('import.chooseFilesAria')}
     />
   );
 
