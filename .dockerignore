@@ -1,0 +1,28 @@
+# Keep the Docker build context small: only backend/ and frontend/ sources
+# are needed by the image build.
+
+# VCS / IDE / CI
+.git
+.github
+.trae
+.vscode
+.gitattributes
+.gitignore
+
+# Node artifacts (frontend deps are installed inside the image)
+node_modules
+frontend/node_modules
+frontend/dist
+
+# Go build artifacts
+backend/tmp
+backend/logsonic
+backend/logsonic.exe
+
+# Local docs, samples and screenshots not needed in the image
+demo
+docs
+sample-logs
+specs
+.screenshots
+*.md

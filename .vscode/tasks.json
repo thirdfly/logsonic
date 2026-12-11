@@ -1,0 +1,27 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "web: vite dev (8081, HMR)",
+      "type": "shell",
+      "command": "npm run dev",
+      "options": {
+        "cwd": "${workspaceFolder}/frontend",
+        "env": { "PORT": "8081" }
+      },
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "api: hot reload (air, 8080)",
+      "type": "shell",
+      "command": "air -c .air.toml",
+      "options": {
+        "cwd": "${workspaceFolder}/backend",
+        "env": { "PORT": "8080", "LOGSONIC_AUTO_PORT": "0", "LOGSONIC_APP": "0" }
+      },
+      "isBackground": true,
+      "problemMatcher": []
+    }
+  ]
+}

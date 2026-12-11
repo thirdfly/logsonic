@@ -33,10 +33,14 @@ COPY --from=frontend-builder /app/frontend/dist ./pkg/static/dist/
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -trimpath -o logsonic .
 
 # Stage 3: Final lightweight image
-FROM alpine:3.19
+FROM alpine:3.22
 
 # Install necessary runtime dependencies
 RUN apk --no-cache add ca-certificates tzdata
+
+# Run as a non-root user; /data is the persistent storage volume
+RUN addgroup -S logsonic && adduser -S -G logsonic logsonic \
+    && mkdir -p /data && chown -R logsonic:logsonic /data
 
 WORKDIR /app
 
@@ -47,12 +51,21 @@ COPY --from=backend-builder /app/backend/logsonic .
 ENV HOST=0.0.0.0
 ENV PORT=8080
 ENV STORAGE_PATH=/data
+# Inside a container the listen port must stay deterministic (EXPOSE/port
+# publishing relies on it), so disable the CLI-friendly auto-port fallback
+ENV LOGSONIC_AUTO_PORT=0
 
 # Create volume for persistent data
 VOLUME ["/data"]
 
 # Expose the service port
 EXPOSE 8080
+
+# Periodically verify the API answers
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD wget -q -O /dev/null http://127.0.0.1:${PORT}/api/v1/info || exit 1
+
+USER logsonic
 
 # Run the binary
 ENTRYPOINT ["/app/logsonic"]
