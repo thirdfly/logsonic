@@ -1,12 +1,16 @@
 # Builds the image from ./Dockerfile and publishes it to the GitHub Container
-# Registry. Uses the built-in GITHUB_TOKEN, so no repository secrets are needed:
-#   ghcr.io/<owner>/logsonic:latest   (default branch)
-#   ghcr.io/<owner>/logsonic:edge     (every push to main)
-#   ghcr.io/<owner>/logsonic:X.Y.Z    (v* tag, plus :latest)
+# Registry, and — when DOCKERHUB_USERNAME / DOCKERHUB_TOKEN repository secrets
+# are configured — mirrors it to Docker Hub:
+#   ghcr.io/<owner>/logsonic:latest     (default branch)
+#   ghcr.io/<owner>/logsonic:edge       (every push to main)
+#   ghcr.io/<owner>/logsonic:X.Y.Z      (v* tag, plus :latest)
+#   <dockerhub-user>/logsonic:<same tags>
 #
 # Pull with:  docker pull ghcr.io/<owner>/logsonic:latest
-# The package is private on first publish; make it public under
-# Package settings > Change visibility if anonymous pulls are wanted.
+#             docker pull <dockerhub-user>/logsonic:latest   (when configured)
+# The ghcr package is private on first publish; make it public under
+# Package settings > Change visibility if anonymous pulls are wanted (or use
+# the Docker Hub mirror, which is public by default).
 name: Docker image
 
 on:
@@ -28,8 +32,12 @@ concurrency:
 
 jobs:
   image:
-    name: Build and push (ghcr.io)
+    name: Build and push (ghcr.io + Docker Hub)
     runs-on: ubuntu-latest
+    env:
+      # Empty unless the secrets exist; every Docker Hub step checks this, so
+      # the workflow works unchanged before the secrets are configured.
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
     steps:
       - uses: actions/checkout@v4
 
@@ -44,12 +52,34 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Log in to Docker Hub
+        if: github.event_name != 'pull_request' && env.DOCKERHUB_USERNAME != ''
+        uses: docker/login-action@v3
+        with:
+          registry: docker.io
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # List registries to publish to. Docker Hub is only included when its
+      # secrets exist, so an unconfigured repo keeps pushing to ghcr.io only.
+      - name: Set image list
+        id: images
+        run: |
+          {
+            echo "images<<EOF"
+            echo "ghcr.io/${GITHUB_REPOSITORY}"
+            if [ -n "$DOCKERHUB_USERNAME" ]; then
+              echo "${DOCKERHUB_USERNAME}/logsonic"
+            fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Derive image tags
         id: meta
         uses: docker/metadata-action@v5
         with:
           # metadata-action lowercases the repository name; Docker rejects uppercase.
-          images: ghcr.io/${{ github.repository }}
+          images: ${{ steps.images.outputs.images }}
           tags: |
             type=raw,value=edge,enable={{is_default_branch}}
             type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
@@ -82,5 +112,10 @@ jobs:
               echo '```'
               echo "${{ steps.meta.outputs.tags }}"
               echo '```'
+            fi
+            if [ -n "$DOCKERHUB_USERNAME" ]; then
+              echo "Mirrored to Docker Hub as \`${DOCKERHUB_USERNAME,,}/logsonic\`."
+            else
+              echo "Docker Hub mirror skipped (DOCKERHUB_USERNAME / DOCKERHUB_TOKEN secrets not set)."
             fi
           } >> "$GITHUB_STEP_SUMMARY"

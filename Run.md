@@ -235,6 +235,8 @@ docker run -d --name logsonic -p 8080:8080 -e LOGSONIC_AGENT_ALLOW_NON_LOOPBACK=
 docker run -d --name logsonic -p 8080:8080 -e LOGSONIC_AGENT_ALLOW_NON_LOOPBACK=1 -v logsonic-data:/data ghcr.io/thirdfly/logsonic:sha-13c722d
 ```
 
+> 拉取 ghcr 报 `unauthorized` 有两种解法：① 把包改为 public（见本节末尾，零配置）；② `docker login ghcr.io`（用户名填 GitHub 账号，密码用勾选了 `read:packages` 的 PAT）。CI 也会在配置了 `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` 两个 repository secret 后把镜像**同步推送到 Docker Hub**（`<dockerhub用户名>/logsonic`，默认公开，tag 与 ghcr 相同），作为免登录的镜像源。
+
 服务器常驻部署（自定义端口 `9005`、宿主机目录持久化、开机/崩溃自动重启）：
 
 ```bash
@@ -285,5 +287,5 @@ docker run -d --name logsonic -p 8080:8080 -e LOGSONIC_AGENT_ALLOW_NON_LOOPBACK=
 - **`docker:run` 报容器名冲突**：旧容器还在（含退出状态），先执行 `npm run docker:stop` 再重新 run。
 - **Docker 构建慢/上下文巨大**：确认 `.dockerignore` 存在；新增无需入镜像的大目录（如数据集、截图）时同步补进 `.dockerignore`。
 - **设置 → Agent 页报 `Server returned 403.` 且输入框全灰**：Agent 接口默认仅限本机回环；Docker 或局域网访问需加 `-e LOGSONIC_AGENT_ALLOW_NON_LOOPBACK=1`（或 `-agent-allow-non-loopback`）。详见 5.4。
-- **ghcr.io 拉取报 `denied`**：包默认私有；到仓库 Packages 设置把可见性改为 public，或先 `docker login ghcr.io`。
+- **ghcr.io 拉取报 `denied`/`unauthorized`**：包默认私有；非 fork 仓库可到 Packages 设置改为 public，或先 `docker login ghcr.io`（密码用勾选 `read:packages` 的 PAT）。**注意：fork 仓库的包不允许改可见性（GitHub 安全限制），只能登录拉取、或用下面的 Docker Hub 镜像**。也可在仓库配置 `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` secret，CI 会同步推送 Docker Hub 公开镜像，改从 `<dockerhub用户名>/logsonic` 拉取。
 - **Docker 工作流未触发**：`docker.yml` 只在 push 到 `main`、打 `v*` tag、PR 到 `main` 时运行；其他分支需手动 `workflow_dispatch`。
