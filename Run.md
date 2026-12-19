@@ -229,6 +229,41 @@ docker pull ghcr.io/<owner>/logsonic:latest
 docker run -d --name logsonic -p 8080:8080 -e LOGSONIC_AGENT_ALLOW_NON_LOOPBACK=1 -v logsonic-data:/data ghcr.io/<owner>/logsonic:latest
 ```
 
+以实际 CI 产物为例（`thirdfly` 仓库、commit `13c722d` 构建的 `sha-` tag）。本机试用：
+
+```powershell
+docker run -d --name logsonic -p 8080:8080 -e LOGSONIC_AGENT_ALLOW_NON_LOOPBACK=1 -v logsonic-data:/data ghcr.io/thirdfly/logsonic:sha-13c722d
+```
+
+服务器常驻部署（自定义端口 `9005`、宿主机目录持久化、开机/崩溃自动重启）：
+
+```bash
+mkdir -p /root/devops/logsonic/logsonic-data && chown 100:101 /root/devops/logsonic/logsonic-data
+
+docker run -d --name logsonic --restart unless-stopped -p 9005:8080 \
+  -e LOGSONIC_AGENT_ALLOW_NON_LOOPBACK=1 \
+  -v /root/devops/logsonic/logsonic-data:/data \
+  ghcr.io/thirdfly/logsonic:sha-13c722d
+```
+
+参数说明：
+
+| 参数 | 作用 |
+|---|---|
+| `-d --name logsonic` | 后台运行并命名，便于 `docker logs -f logsonic` / `docker stop logsonic` |
+| `--restart unless-stopped` | 容器异常退出或宿主机重启后自动拉起；仅手动 `docker stop` 不重启。与 `always` 的区别：守护进程重启后 `always` 连手动停止过的容器也会拉起 |
+| `-p 9005:8080` | 宿主机端口 → 容器端口（容器内固定 `EXPOSE 8080`）；换宿主机端口改左半边，如 `-p 18080:8080` |
+| `-e LOGSONIC_AGENT_ALLOW_NON_LOOPBACK=1` | Docker 端口映射后对端是网关 IP 而非 `127.0.0.1`，不加则 设置→Agent 页报 403、输入框全灰（见 5.4） |
+| `-v <宿主机目录>:/data` | 持久化存储（索引、`agent.json`、`mcp.json`）；不挂卷则删容器即丢数据。挂宿主机目录时先 `chown 100:101` 该目录——镜像内以非 root 用户运行，权限不对会写 `/data` 失败（兜底 `chmod 777`） |
+
+只用日志检索、不需要 Agent 时可省略环境变量（更严格的安全边界）。容器内要访问宿主机上的本地模型（Ollama 等），地址用 `http://host.docker.internal:11434/...`，例如：
+
+```powershell
+docker run -d --name logsonic -p 8080:8080 -e LOGSONIC_AGENT_ALLOW_NON_LOOPBACK=1 -v logsonic-data:/data `
+  -e LOGSONIC_AGENT_PROXY_URL=http://host.docker.internal:11434/v1/messages -e LOGSONIC_AGENT_MODEL=qwen3-coder `
+  ghcr.io/thirdfly/logsonic:sha-13c722d
+```
+
 > 镜像默认是**私有**的（首次发布后）；如需匿名拉取，到仓库 Packages → 该包 → Package settings → Change visibility 改为 public。
 
 ## 6. 推荐调试组合（Windows）

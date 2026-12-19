@@ -97,6 +97,9 @@ export const home = {
   exactMatchDesc: 'Use quotes to search for exact phrases.',
   fieldScopingTitle: 'Field Scoping',
   fieldScopingDesc: 'Prefix with column name and colon to search only in specific fields.',
+  wildcardTitle: 'Wildcards',
+  wildcardDesc: 'Use * to match any characters, as a prefix, suffix, or in the middle.',
+  wildcardResult: 'Returns documents containing terms starting with xorm (such as xorm.watch).',
   andTitle: 'AND Operators',
   andDesc: 'Prefix with a + sign to logically AND all terms in the query.',
   andResult: 'Will only return documents that contain error AND level:error AND timeout.',
@@ -115,6 +118,11 @@ export const home = {
   escapingDescPrefix: 'Use backslash to escape:',
   escapingDescSuffix: '(includes space)',
   escapingResult: 'Will return documents that contain status:200.',
+  fuzzyTitle: 'Fuzzy Matching',
+  fuzzyDesc: 'Append ~ to a term to tolerate small spelling differences.',
+  fuzzyResult: 'Also matches terms close in spelling, such as a typo.',
+  tokenizationTitle: 'How Text Is Tokenized',
+  tokenizationDesc: 'Punctuation joins the token, so the log prefix XOrm.Watch: is one term. Searching XOrm alone finds nothing; use xorm* or "xorm.watch".',
 
   // PerformanceMetricsPopover.tsx
   responseLatency: 'Response Latency:',

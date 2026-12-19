@@ -108,6 +108,15 @@ export function QueryHelperPopover({ trigger }: { trigger: React.ReactNode }) {
               </p>
               <CodeExample content="level:error" />
             </div>
+
+            <div className="space-y-3">
+              <h3 className="font-medium text-gray-900">{t("home.wildcardTitle")}</h3>
+              <p className="text-sm text-gray-600">
+                {t("home.wildcardDesc")}
+              </p>
+              <CodeExample content="message:xorm*" />
+              <p className="text-sm text-gray-600">{t("home.wildcardResult")}</p>
+            </div>
           </TabsContent>
 
           <TabsContent value="operators" className="p-6 space-y-6">
@@ -170,6 +179,23 @@ export function QueryHelperPopover({ trigger }: { trigger: React.ReactNode }) {
               </p>
               <CodeExample content="status\\:200" />
               <p className="text-sm text-gray-600">{t("home.escapingResult")}</p>
+            </div>
+
+            <div className="space-y-3">
+              <h3 className="font-medium text-gray-900">{t("home.fuzzyTitle")}</h3>
+              <p className="text-sm text-gray-600">
+                {t("home.fuzzyDesc")}
+              </p>
+              <CodeExample content="message:timeut~" />
+              <p className="text-sm text-gray-600">{t("home.fuzzyResult")}</p>
+            </div>
+
+            <div className="space-y-3">
+              <h3 className="font-medium text-gray-900">{t("home.tokenizationTitle")}</h3>
+              <p className="text-sm text-gray-600">
+                {t("home.tokenizationDesc")}
+              </p>
+              <CodeExample content="message:xorm*" />
             </div>
           </TabsContent>
         </Tabs>

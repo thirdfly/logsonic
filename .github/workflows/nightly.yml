@@ -15,9 +15,13 @@
 # is a no-op, not a failure.
 name: Nightly bench
 
+# Schedule disabled for now: run manually via Actions > Nightly bench >
+# Run workflow (or `gh workflow run nightly.yml`). Restore the cron when a
+# real baseline (backend/bench/baseline.json) exists to compare against.
+# on:
+#   schedule:
+#     - cron: "0 3 * * *"
 on:
-  schedule:
-    - cron: "0 3 * * *"
   workflow_dispatch:
 
 permissions:

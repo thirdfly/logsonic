@@ -96,6 +96,9 @@ export const home = {
   exactMatchDesc: '使用引号搜索精确短语。',
   fieldScopingTitle: '字段限定',
   fieldScopingDesc: '在查询前加上列名和冒号，可只在指定字段中搜索。',
+  wildcardTitle: '通配符',
+  wildcardDesc: '用 * 匹配任意字符，可放在开头、结尾或中间。',
+  wildcardResult: '返回包含以 xorm 开头的词的文档（例如 xorm.watch）。',
   andTitle: 'AND 运算符',
   andDesc: '在查询前加 + 号，将所有词项逻辑与（AND）起来。',
   andResult: '只返回同时包含 error、level:error 和 timeout 的文档。',
@@ -114,6 +117,11 @@ export const home = {
   escapingDescPrefix: '使用反斜杠转义：',
   escapingDescSuffix: '（含空格）',
   escapingResult: '返回包含 status:200 的文档。',
+  fuzzyTitle: '模糊匹配',
+  fuzzyDesc: '在词后加 ~ 可容忍少量拼写差异。',
+  fuzzyResult: '同时返回拼写相近的词，例如拼错的词。',
+  tokenizationTitle: '分词说明',
+  tokenizationDesc: '标点会并入词元：日志前缀 XOrm.Watch: 是一个整体，直接搜 XOrm 没有结果，请改用 xorm* 或 "xorm.watch"。',
 
   // PerformanceMetricsPopover.tsx
   responseLatency: '响应延迟：',

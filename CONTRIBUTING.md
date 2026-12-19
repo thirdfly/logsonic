@@ -2,6 +2,8 @@
 
 Thanks for your interest in LogSonic! Contributions of all kinds are welcome — bug reports, feature ideas, docs fixes, new Grok patterns, and code.
 
+> 中文开发者上手指南（架构、脚本、工作流、Agent 介绍、常见坑）: [docs/dev-guide.zh.md](docs/dev-guide.zh.md)
+
 LogSonic's north star: **local-first log analytics that never phones home.** Please keep that in mind for any change — no telemetry, no required network calls, and any AI feature must be opt-in and bring-your-own-key or local-model (Ollama).
 
 ## Ways to contribute
