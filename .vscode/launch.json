@@ -2,6 +2,12 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "type": "node-terminal",
+      "name": "Debug: serve dev",
+      "request": "launch",
+      "command": "npm run dev"
+    },
+    {
       "name": "API: debug backend (breakpoints, 8080)",
       "type": "go",
       "request": "launch",
