@@ -1,6 +1,12 @@
 # Multi-stage build Dockerfile for LogSonic
-# Stage 1: Build the frontend
-FROM node:22-alpine AS frontend-builder
+#
+# Multi-platform note (linux/amd64 + linux/arm64, see .github/workflows/docker.yml):
+# the builder stages pin --platform=$BUILDPLATFORM and cross-compile with
+# GOARCH=$TARGETARCH (buildx injects TARGETARCH per target platform), so Go and
+# npm always run natively on the runner. Without this the arm64 Go build runs
+# under QEMU emulation, an order of magnitude slower.
+# Stage 1: Build the frontend (output is JS — platform independent)
+FROM --platform=$BUILDPLATFORM node:22-alpine AS frontend-builder
 WORKDIR /app/frontend
 
 # Copy frontend files
@@ -12,8 +18,9 @@ COPY frontend/ ./
 # Build the frontend
 RUN npm run build
 
-# Stage 2: Build the backend
-FROM golang:1.26.11-alpine AS backend-builder
+# Stage 2: Build the backend (cross-compiles to the target arch, runs natively)
+FROM --platform=$BUILDPLATFORM golang:1.26.11-alpine AS backend-builder
+ARG TARGETARCH
 WORKDIR /app/backend
 
 # Copy Go module files first for better caching
@@ -30,7 +37,7 @@ COPY backend/ ./
 COPY --from=frontend-builder /app/frontend/dist ./pkg/static/dist/
 
 # Build the backend binary with embedded static files
-RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -trimpath -o logsonic .
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} go build -ldflags="-s -w" -trimpath -o logsonic .
 
 # Stage 3: Final lightweight image
 FROM alpine:3.22
