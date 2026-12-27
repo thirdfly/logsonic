@@ -1,6 +1,8 @@
 import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { useDateLocale } from "@/lib/i18n/dateLocale";
+import { useT } from "@/lib/i18n";
 import { useSearchQueryParamsStore } from "@/stores/useSearchQueryParams";
 import { format, isAfter, isSameDay } from "date-fns";
 import { FC, useEffect, useState } from "react";
@@ -8,6 +10,8 @@ import { FC, useEffect, useState } from "react";
 export const AbsoluteDateSelector: FC = () => {
   // Get the store directly using the hook
   const store = useSearchQueryParamsStore();
+  const t = useT();
+  const dateLocale = useDateLocale();
 
   const [startDate, setStartDate] = useState(store.UTCTimeSince || new Date());
   const [endDate, setEndDate] = useState(store.UTCTimeTo || new Date());
@@ -104,10 +108,11 @@ export const AbsoluteDateSelector: FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
         {/* Start Date Section */}
         <div className="space-y-2">
-          <h3 className="text-sm font-medium">Start Date</h3>
+          <h3 className="text-sm font-medium">{t("home.startDate")}</h3>
           <div className="border rounded-md p-0 max-w-[240px]">
             <Calendar
               mode="single"
+              locale={dateLocale}
               selected={startDate}
               onSelect={(date) => date ? setStartDate(date) : setStartDate(startDate)}
               initialFocus
@@ -125,17 +130,19 @@ export const AbsoluteDateSelector: FC = () => {
             />
           </div>
           <div className="text-sm text-gray-500">
-            {startDate ? format(startDate, "PPP") : "Select a date"} at{" "}
-            {startTime}
+            {startDate
+              ? t("home.dateAtTime", { date: format(startDate, "PPP", { locale: dateLocale }), time: startTime })
+              : t("home.selectDate")}
           </div>
         </div>
 
         {/* End Date Section */}
         <div className="space-y-2">
-          <h3 className="text-sm font-medium">End Date</h3>
+          <h3 className="text-sm font-medium">{t("home.endDate")}</h3>
           <div className="border rounded-md p-0 max-w-[240px]">
             <Calendar
               mode="single"
+              locale={dateLocale}
               selected={endDate}
               onSelect={(date) => date ? setEndDate(date) : setEndDate(endDate)}
               initialFocus
@@ -155,12 +162,14 @@ export const AbsoluteDateSelector: FC = () => {
             />
           </div>
           <div className="text-sm text-gray-500">
-            {endDate ? format(endDate, "PPP") : "Select a date"} at {endTime}
+            {endDate
+              ? t("home.dateAtTime", { date: format(endDate, "PPP", { locale: dateLocale }), time: endTime })
+              : t("home.selectDate")}
             {isSameDay(startDate, endDate) && 
               (parseTime(endTime).hours * 3600 + parseTime(endTime).minutes * 60 + parseTime(endTime).seconds) <= 
               (parseTime(startTime).hours * 3600 + parseTime(startTime).minutes * 60 + parseTime(startTime).seconds) && (
               <div className="text-xs text-amber-600">
-                End time must be after {startTime}
+                {t("home.endTimeAfter", { time: startTime })}
               </div>
             )}
           </div>

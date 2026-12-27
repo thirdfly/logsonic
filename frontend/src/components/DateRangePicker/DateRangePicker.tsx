@@ -2,6 +2,8 @@ import { AbsoluteDateSelector } from "@/components/DateRangePicker/AbsoluteDateS
 import { RelativeDateSelector } from "@/components/DateRangePicker/RelativeDateSelector";
 import { TimezoneSelector } from "@/components/DateRangePicker/TimezoneSelector";
 import { cn } from "@/lib/utils";
+import { useDateLocale } from "@/lib/i18n/dateLocale";
+import { useT } from "@/lib/i18n";
 import {
   format
 } from "date-fns";
@@ -21,6 +23,8 @@ export interface DateRangePickerProps {
 export const DateRangePicker: FC<DateRangePickerProps> = ({ onApply, initialActiveTab }) => {
   // Get the store directly using the hook
   const store = useSearchQueryParamsStore();
+  const t = useT();
+  const dateLocale = useDateLocale();
 
   const [activeTab, setActiveTab] = useState<"relative" | "absolute">(
     initialActiveTab
@@ -47,8 +51,8 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({ onApply, initialActi
   };
 
   const formatDateRange = useCallback(() => {
-    return `${format(store.UTCTimeSince, "MMM d, yyyy (HH:mm:ss)")} - ${format(store.UTCTimeTo, "MMM d, yyyy (HH:mm:ss)")}`;
-  }, [store.UTCTimeSince, store.UTCTimeTo]);
+    return `${format(store.UTCTimeSince, "MMM d, yyyy (HH:mm:ss)", { locale: dateLocale })} – ${format(store.UTCTimeTo, "MMM d, yyyy (HH:mm:ss)", { locale: dateLocale })}`;
+  }, [store.UTCTimeSince, store.UTCTimeTo, dateLocale]);
 
   return (
     <Card className={cn("w-[540px] max-w-2xl bg-white shadow-lg border-gray-200")}>
@@ -67,7 +71,7 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({ onApply, initialActi
                   "transition-all duration-200 data-[state=active]:text-blue-600"
                 )}
               >
-                Relative
+                {t("home.tabRelative")}
               </TabsTrigger>
               <TabsTrigger
                 value="absolute"
@@ -76,7 +80,7 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({ onApply, initialActi
                   "transition-all duration-200 data-[state=active]:text-blue-600"
                 )}
               >
-                Absolute
+                {t("home.tabAbsolute")}
               </TabsTrigger>
             </TabsList>
 
@@ -101,9 +105,9 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({ onApply, initialActi
 
           <div className="flex flex-col sm:flex-row justify-between items-center gap-2 border-t pt-3">
             <div className="text-sm">
-              <div className="font-medium text-gray-700">Selected Range:</div>
+              <div className="font-medium text-gray-700">{t("home.selectedRange")}</div>
               <div className="text-gray-800">{formatDateRange()}</div>
-              <div className="text-xs text-gray-500 mt-1">Timezone: {store.timeZone}</div>
+              <div className="text-xs text-gray-500 mt-1">{t("home.timezoneLabel")}: {store.timeZone}</div>
             </div>
             <div className="flex gap-2">
               <Button
@@ -111,7 +115,7 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({ onApply, initialActi
                 size="sm"
                 className="bg-blue-600 hover:bg-blue-700 text-white"
               >
-                Close
+                {t("home.close")}
               </Button>
             </div>
           </div>

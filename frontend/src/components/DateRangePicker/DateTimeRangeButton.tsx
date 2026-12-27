@@ -4,12 +4,42 @@ import { Calendar, ChevronDown } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { useDateLocale } from "@/lib/i18n/dateLocale";
+import { useT } from "@/lib/i18n";
 import DateRangePicker from "./DateRangePicker";
 import { useSearchQueryParamsStore } from "@/stores/useSearchQueryParams";
 import { RELATIVE_DATE_PRESETS } from "@/lib/date-utils";
 
+// Preset value → i18n key, mirroring RelativeDateSelector's map (this one
+// feeds the closed-picker display text).
+const PRESET_LABEL_KEYS: Record<string, string> = {
+  "last-5-minutes": "home.relLast5m",
+  "last-15-minutes": "home.relLast15m",
+  "last-30-minutes": "home.relLast30m",
+  "last-60-minutes": "home.relLast60m",
+  "last-24-hours": "home.relLast24h",
+  "last-7-days": "home.relLast7d",
+  "last-30-days": "home.relLast30d",
+  "last-quarter": "home.relLastQuarter",
+  "year-to-date": "home.relYtd",
+  "last-1-year": "home.relLast1y",
+  "last-10-years": "home.relLast10y",
+  "all-time": "home.relAllTime",
+};
+
+const UNIT_LABEL_KEYS: Record<string, string> = {
+  minutes: "home.unitMinutes",
+  hours: "home.unitHours",
+  days: "home.unitDays",
+  weeks: "home.unitWeeks",
+  months: "home.unitMonths",
+  years: "home.unitYears",
+};
+
 export const DateTimeRangeButton: FC = () => {
   const store = useSearchQueryParamsStore();
+  const t = useT();
+  const dateLocale = useDateLocale();
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<string>(store.isRelative ? "relative" : "absolute");
   const [displayText, setDisplayText] = useState<string>("");
@@ -28,10 +58,10 @@ export const DateTimeRangeButton: FC = () => {
     if (store.isRelative) {
       // For relative dates
       if (store.relativeValue === "custom") {
-        setDisplayText(`Last ${store.customRelativeCount} ${store.customRelativeUnit}`);
+        setDisplayText(`${t("home.customLast")} ${store.customRelativeCount} ${t(UNIT_LABEL_KEYS[store.customRelativeUnit] ?? store.customRelativeUnit)}`);
       } else {
         const option = RELATIVE_DATE_PRESETS.find(opt => opt.value === store.relativeValue);
-        setDisplayText(option ? option.label : "Select time range");
+        setDisplayText(option ? t(PRESET_LABEL_KEYS[option.value] ?? option.label) : t("home.selectTimeRange"));
       }
     } else {
       // For absolute dates
@@ -39,14 +69,16 @@ export const DateTimeRangeButton: FC = () => {
       const endDate = store.UTCTimeTo;
 
       if (startDate && endDate) {
-        const startFormatted = format(startDate, "MMM d HH:mm");
-        const endFormatted = format(endDate, "MMM d HH:mm");
+        const startFormatted = format(startDate, "MMM d HH:mm", { locale: dateLocale });
+        const endFormatted = format(endDate, "MMM d HH:mm", { locale: dateLocale });
         setDisplayText(`${startFormatted} – ${endFormatted}`);
       } else {
-        setDisplayText("Select time range");
+        setDisplayText(t("home.selectTimeRange"));
       }
     }
   }, [
+    t,
+    dateLocale,
     store.isRelative, 
     store.relativeValue, 
     store.customRelativeCount,
@@ -72,7 +104,7 @@ export const DateTimeRangeButton: FC = () => {
       <PopoverTrigger asChild>
         <Button
           variant="outline"
-          aria-label={`Time range: ${displayText || "Select time range"} (${tz})`}
+          aria-label={t("home.timeRangeAria", { range: displayText || t("home.selectTimeRange"), tz })}
           className={cn(
             "flex items-center gap-1.5 transition-colors whitespace-nowrap rounded-none",
             "h-full border-0"

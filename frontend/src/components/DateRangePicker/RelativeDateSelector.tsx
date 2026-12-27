@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/select";
 import { calculateRelativeDate, RELATIVE_DATE_OPTIONS_WITH_ICONS, TIME_UNITS } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 import { useSearchQueryParamsStore } from "@/stores/useSearchQueryParams";
 import { ChevronRight } from "lucide-react";
 import { FC, useState } from "react";
@@ -17,6 +18,33 @@ type DateOption = {
   value: string;
   label: string;
   icon: React.ReactNode;
+};
+
+// Preset value → i18n key, so the label follows the UI language (the
+// date-utils constants keep their English labels for non-UI callers).
+const RELATIVE_LABEL_KEYS: Record<string, string> = {
+  "last-5-minutes": "home.relLast5m",
+  "last-15-minutes": "home.relLast15m",
+  "last-30-minutes": "home.relLast30m",
+  "last-60-minutes": "home.relLast60m",
+  "last-24-hours": "home.relLast24h",
+  "last-7-days": "home.relLast7d",
+  "last-30-days": "home.relLast30d",
+  "last-quarter": "home.relLastQuarter",
+  "year-to-date": "home.relYtd",
+  "last-1-year": "home.relLast1y",
+  "last-10-years": "home.relLast10y",
+  "all-time": "home.relAllTime",
+  custom: "home.relCustom",
+};
+
+const UNIT_LABEL_KEYS: Record<string, string> = {
+  minutes: "home.unitMinutes",
+  hours: "home.unitHours",
+  days: "home.unitDays",
+  weeks: "home.unitWeeks",
+  months: "home.unitMonths",
+  years: "home.unitYears",
 };
 
 const DateOptionButton: React.FC<{
@@ -45,6 +73,7 @@ const DateOptionButton: React.FC<{
 export const RelativeDateSelector: FC = () => {
   // Get the store directly using the hook
   const store = useSearchQueryParamsStore();
+  const t = useT();
   
   const [selectedOption, setSelectedOption] = useState(store.relativeValue);
 
@@ -97,6 +126,7 @@ export const RelativeDateSelector: FC = () => {
   // Convert options to include rendered icons
   const dateOptions: DateOption[] = RELATIVE_DATE_OPTIONS_WITH_ICONS.map(option => ({
     ...option,
+    label: t(RELATIVE_LABEL_KEYS[option.value] ?? option.label),
     icon: option.value === "custom" 
       ? <ChevronRight size={16} className="mr-2 text-gray-500" />
       : <option.icon size={16} className="mr-2 text-gray-500" />
@@ -119,7 +149,7 @@ export const RelativeDateSelector: FC = () => {
       {selectedOption === "custom" && (
         <div className="flex flex-wrap items-center gap-2 mt-3 p-3 bg-gray-50 rounded-md border border-gray-200">
           <div className="flex items-center gap-2">
-            <span className="text-sm text-gray-700 font-medium">Last</span>
+            <span className="text-sm text-gray-700 font-medium">{t("home.customLast")}</span>
             <Input
               type="number"
               min="1"
@@ -131,17 +161,17 @@ export const RelativeDateSelector: FC = () => {
           
           <Select value={store.customRelativeUnit} onValueChange={handleCustomUnitChange}>
             <SelectTrigger className="w-32 h-9 text-sm border-gray-300">
-              <SelectValue placeholder="Unit" />
+              <SelectValue placeholder={t("home.unitMinutes")} />
             </SelectTrigger>
             <SelectContent>
               {TIME_UNITS.map((unit) => (
                 <SelectItem key={unit} value={unit}>
-                  {unit.charAt(0).toUpperCase() + unit.slice(1)}
+                  {t(UNIT_LABEL_KEYS[unit] ?? unit)}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
-          <label> Ago</label>
+          <label> {t("home.customAgo")}</label>
         </div>
       )}
     </div>
